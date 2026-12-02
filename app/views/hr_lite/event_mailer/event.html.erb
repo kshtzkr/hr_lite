@@ -1,5 +1,5 @@
 <h1><%= @heading %></h1>
-<% if @body.present? %><p><%= @body %></p><% end %>
+<%= simple_format(@body) if @body.present? %>
 <% if @lines.any? %>
   <ul class="lines">
     <% @lines.each do |line| %><li><%= line %></li><% end %>

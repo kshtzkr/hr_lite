@@ -21,7 +21,10 @@ No migrations.
 
 ### Fixed
 
-- The change table in a leadership email shows text as it was written, with its line breaks. It printed the quotes and a literal `\r\n`. No migrations.
+- The change table in a leadership email shows text as it was written, with its line breaks. It printed the quotes and a literal `\r\n`.
+- An event email keeps the paragraphs of its body. A multi-line award citation arrived as one block.
+
+No migrations.
 
 ## [0.71.0] - 2026-11-20
 
