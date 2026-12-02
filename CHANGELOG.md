@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.71.1] - 2026-12-02
+
+### Fixed
+
+- The change table in a leadership email shows text as it was written, with its line breaks. It printed the quotes and a literal `\r\n`. No migrations.
+
 ## [0.71.0] - 2026-11-20
 
 ### Added
