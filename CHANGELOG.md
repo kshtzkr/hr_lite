@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.73.0] - 2026-12-02
+
+### Added
+
+- A one-off deduction's note shows under it on the payslip and in the PDF. Slips computed before this keep no note until recomputed.
+- Each row of a payroll run links to that person's attendance for the month.
+
+No migrations.
+
 ## [0.72.0] - 2026-12-02
 
 ### Added

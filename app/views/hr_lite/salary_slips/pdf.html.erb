@@ -56,7 +56,7 @@
         <thead><tr><th>Deductions</th><th class="num">Amount</th></tr></thead>
         <tbody>
           <% @slip.deductions_rows.each do |row| %>
-            <tr><td><%= row["label"] %></td><td class="num"><%= HrLite::Money.format(row["amount"]) %></td></tr>
+            <tr><td><%= row["label"] %><% if row["note"] %> (<%= row["note"] %>)<% end %></td><td class="num"><%= HrLite::Money.format(row["amount"]) %></td></tr>
           <% end %>
           <tr class="total"><td>Total deductions</td><td class="num"><%= HrLite::Money.format(@slip.total_deductions) %></td></tr>
         </tbody>
