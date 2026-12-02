@@ -31,7 +31,7 @@
       <table class="hrl-table">
         <tbody>
           <% slip.deductions_rows.each do |row| %>
-            <tr><td><%= row["label"] %></td><td class="hrl-num"><%= hrl_money(row["amount"]) %></td></tr>
+            <tr><td><%= row["label"] %><% if row["note"] %><div class="hrl-small hrl-muted"><%= row["note"] %></div><% end %></td><td class="hrl-num"><%= hrl_money(row["amount"]) %></td></tr>
           <% end %>
           <tr><td><strong>Total deductions</strong></td><td class="hrl-num"><strong><%= hrl_money(slip.total_deductions) %></strong></td></tr>
         </tbody>

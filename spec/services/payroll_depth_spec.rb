@@ -150,6 +150,7 @@ RSpec.describe "Payroll heads, arrears and loans", no_legacy_bridge: true do
 
       slip = slip_for(user)
       expect(slip.deduction_amount("other_deduction")).to eq(1_500)
+      expect(slip.deductions_rows.find { |r| r["code"] == "other_deduction" }["note"]).to eq("Canteen")
       expect(slip.net_pay).to eq(slip.gross_earnings - slip.total_deductions)
     end
   end

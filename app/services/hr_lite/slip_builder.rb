@@ -163,7 +163,7 @@ module HrLite
         end
         next unless amount.positive?
 
-        row = { code: component.code, label: component.label, amount: amount }
+        row = { code: component.code, label: component.label, amount: amount, note: item.note.presence }.compact
         if component.earning?
           earnings << row.merge(excluded_from_esi: !component.counts_for_esi)
         else
