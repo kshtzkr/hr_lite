@@ -7,6 +7,10 @@ module HrLite
   class SalarySlip < ApplicationRecord
     include EncryptedMoney
 
+    # Deductions payroll may leave off one person's slip for one month.
+    SKIPPABLE = { "lop" => "Unpaid leave days", "pf" => "Provident fund", "esi" => "ESI", "pt" => "Professional tax",
+                  "other" => "Other deductions", "loan" => "Loan repayment", "tds" => "Income tax (TDS)" }.freeze
+
     belongs_to :payroll_run
     belongs_to :user, class_name: HrLite.config.user_class
 

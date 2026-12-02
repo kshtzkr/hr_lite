@@ -118,6 +118,17 @@ RSpec.describe "Payroll over HTTP", type: :request do
       slip = run.salary_slips.first
       expect(slip).to be_present
 
+      # Untick PF: left off this slip, kept off by a recompute, taken again once ticked.
+      expect(slip.deduction_amount("pf_employee")).to be_positive
+      patch "/hr/admin/salary_slips/#{slip.id}", params: { salary_slip: { deduct: HrLite::SalarySlip::SKIPPABLE.keys - [ "pf" ] } }
+      expect(slip.reload.deduction_amount("pf_employee")).to eq(0)
+      perform_enqueued_jobs { post "/hr/admin/payroll_runs/#{run.id}/compute" }
+      expect(slip.reload.skipped_deductions).to eq("pf")
+      patch "/hr/admin/salary_slips/#{slip.id}", params: { pay_full: "1" }
+      expect(slip.reload.total_deductions).to eq(0)
+      patch "/hr/admin/salary_slips/#{slip.id}", params: { salary_slip: { deduct: HrLite::SalarySlip::SKIPPABLE.keys } }
+      expect(slip.reload.deduction_amount("pf_employee")).to be_positive
+
       # Review override: zero out LOP (full attendance).
       patch "/hr/admin/salary_slips/#{slip.id}", params: { salary_slip: { lop_override: "0" } }
       expect(slip.reload.payable_days).to eq(30)

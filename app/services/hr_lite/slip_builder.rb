@@ -4,11 +4,13 @@ module HrLite
   # rounded by its own statutory rule exactly once; net pay is a plain
   # subtraction of already-rounded lines, so nothing can drift.
   class SlipBuilder
-    def self.call(run:, user:, structure:, profile:, lop_override: nil, tds_override: nil)
-      new(run, user, structure, profile, lop_override, tds_override).call
+    # `skip` holds SalarySlip::SKIPPABLE codes: deductions not taken this month.
+    def self.call(run:, user:, structure:, profile:, lop_override: nil, tds_override: nil, skip: [])
+      new(run, user, structure, profile, lop_override, tds_override, skip).call
     end
 
-    def initialize(run, user, structure, profile, lop_override, tds_override)
+    def initialize(run, user, structure, profile, lop_override, tds_override, skip = [])
+      @skip = skip
       @run = run
       @user = user
       @structure = structure
@@ -24,6 +26,7 @@ module HrLite
       # Clamped defensively: a stored negative override (written before the
       # controller bounded them) would otherwise pay more days than the month has.
       lop = [ Money.d(@lop_override || summary[:lop_days]), BigDecimal(0) ].max
+      lop = BigDecimal(0) if @skip.include?("lop")
       # `upcoming` is normally zero — PayrollRun refuses a month that has not
       # ended — but subtracting it means a legacy run for an open month cannot
       # pay for days nobody has worked yet.
@@ -48,7 +51,7 @@ module HrLite
       deductions = []
       employer_costs = {}
 
-      if @structure.pf_applicable
+      if @structure.pf_applicable && @skip.exclude?("pf")
         pf = Calculators::Pf.call(basic_earned: basic_earned,
                                   on_full_basic: @structure.pf_on_full_basic, rates: @rates[:pf])
         deductions << { code: "pf_employee", label: "Provident fund", amount: pf.employee,
@@ -60,7 +63,7 @@ module HrLite
       end
 
       esi = Calculators::Esi.call(monthly_gross: @structure.esi_reference_gross(@run.period_month), gross_earned: esi_gross,
-                                  applicable: @structure.esi_applicable, rates: @rates[:esi])
+                                  applicable: @structure.esi_applicable && @skip.exclude?("esi"), rates: @rates[:esi])
       if esi.applicable?
         deductions << { code: "esi_employee", label: "ESI", amount: esi.employee }
         employer_costs[:esi_employer] = esi.employer
@@ -68,9 +71,9 @@ module HrLite
 
       pt = Calculators::ProfessionalTax.call(state: @structure.pt_state, gross_earned: gross_earned,
                                              period_month: @run.period_month, rates: @rates[:pt])
-      deductions << { code: "pt", label: "Professional tax", amount: pt } if pt.positive?
+      deductions << { code: "pt", label: "Professional tax", amount: pt } if pt.positive? && @skip.exclude?("pt")
 
-      deductions.concat(extra_deductions)
+      deductions.concat(extra_deductions) if @skip.exclude?("other")
 
       fy =SalarySlip.fy_to_date(@user, @run.period_month)
       tds = Calculators::Tds.call(
@@ -86,9 +89,9 @@ module HrLite
         months_remaining: months_remaining_in_fy,
         declared_annual_deductions: annual_deductions,
         rates: @rates[:income_tax],
-        override: @tds_override
+        override: @skip.include?("tds") ? 0 : @tds_override
       )
-      loan = loan_instalment(gross_earned - deductions.sum(BigDecimal(0)) { |row| row[:amount] } - tds.monthly)
+      loan = loan_instalment(gross_earned - deductions.sum(BigDecimal(0)) { |row| row[:amount] } - tds.monthly) if @skip.exclude?("loan")
       deductions << loan if loan
       deductions << { code: "tds", label: "Income tax (TDS)", amount: tds.monthly } if tds.monthly.positive?
 
@@ -109,6 +112,7 @@ module HrLite
         lop_days: Money.d(summary[:lop_days]),
         lop_override: @lop_override,
         tds_override: @tds_override,
+        skipped_deductions: @skip.join(" "),
         earnings: serialize_rows(earnings + claims),
         deductions: serialize_rows(deductions),
         employer_costs: employer_costs.transform_values { |v| v.to_s("F") }.to_json,

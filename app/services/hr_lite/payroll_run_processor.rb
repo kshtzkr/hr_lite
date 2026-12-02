@@ -42,7 +42,7 @@ module HrLite
           slip = @run.salary_slips.find_or_initialize_by(user_id: user.id)
           attributes = SlipBuilder.call(
             run: @run, user: user, structure: structure, profile: profile,
-            lop_override: slip.lop_override, tds_override: slip.tds_override
+            lop_override: slip.lop_override, tds_override: slip.tds_override, skip: slip.skipped_deductions.split
           )
           if attributes[:total_deductions] > attributes[:gross_earnings]
             warnings << "Deductions exceed earnings for #{HrLite.display_name(user)} — " \

@@ -41,16 +41,19 @@ module HrLite
           return redirect_to admin_salary_slip_path(slip), alert: "TDS cannot be negative."
         end
 
+        # Ticked boxes are the deductions to take; a post without them keeps the slip's own.
+        deduct = params[:pay_full] ? [] : params.dig(:salary_slip, :deduct)
+        skip = deduct ? SalarySlip::SKIPPABLE.keys - deduct : slip.skipped_deductions.split
         attributes = SlipBuilder.call(
           run: run, user: slip.user, structure: structure, profile: profile,
-          lop_override: lop, tds_override: tds
+          lop_override: lop, tds_override: tds, skip: skip
         )
         slip.update!(attributes)
 
         AuditLog.record!(
           action: "override", subject: slip, actor: hr_current_user,
           changes: { "period" => run.label, "employee" => HrLite.display_name(slip.user),
-                     "lop_override" => lop_override || "cleared",
+                     "lop_override" => lop_override || "cleared", "not_deducted" => skip.join(" ").presence || "none",
                      "tds_override" => tds_override ? "[changed]" : "cleared" }
         )
         redirect_to admin_salary_slip_path(slip), notice: "Slip recomputed with overrides."

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.74.0] - 2026-12-02
+
+### Added
+
+- **Payroll can leave a deduction off one person's slip for one month.** A slip in review has a tick box per deduction: unpaid leave days, PF, ESI, professional tax, other deductions, loan repayment and TDS. An unticked one is not taken, a recompute keeps it off, and the audit log names it. "Pay full salary" unticks them all. A skipped loan instalment stays owed. One migration: `skipped_deductions` on salary slips.
+
 ## [0.73.0] - 2026-12-02
 
 ### Added
