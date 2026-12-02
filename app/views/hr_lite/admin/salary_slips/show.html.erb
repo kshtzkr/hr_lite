@@ -35,8 +35,24 @@
         <%= f.label :tds_override, "Monthly TDS override" %>
         <%= f.number_field :tds_override, step: 1, value: @slip.tds_override %>
       </div>
+      <fieldset class="hrl-field">
+        <legend>Deduct this month</legend>
+        <p class="hrl-small hrl-muted">Untick one to leave it off this slip. PF, ESI, professional tax and TDS stay owed by law; check with your CA.</p>
+        <%= hidden_field_tag "salary_slip[deduct][]", "" %>
+        <% HrLite::SalarySlip::SKIPPABLE.each do |code, label| %>
+          <div class="hrl-field hrl-field--check">
+            <%= check_box_tag "salary_slip[deduct][]", code, @slip.skipped_deductions.split.exclude?(code), id: "deduct_#{code}" %>
+            <%= label_tag "deduct_#{code}", label %>
+          </div>
+        <% end %>
+      </fieldset>
       <div class="hrl-form-actions">
         <%= f.submit "Recompute with overrides", class: "hrl-btn hrl-btn--primary" %>
+      </div>
+      <%# Its own row: two long labels do not fit side by side on a phone. %>
+      <div class="hrl-form-actions">
+        <%= button_tag "Pay full salary", name: "pay_full", value: "1", class: "hrl-btn",
+              data: { turbo_confirm: "Take no deductions from this slip this month?" } %>
       </div>
     <% end %>
   </section>
