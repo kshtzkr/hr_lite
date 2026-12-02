@@ -66,6 +66,7 @@
               <div class="hrl-row">
                 <a class="hrl-card__link" href="<%= hr_lite.person_timeline_path(award.user_id) %>"><%= hr_display_name(award.user) %></a>
                 <span class="hrl-badge"><%= award.title %> · <%= award.period_label %></span>
+                <a class="hrl-card__link" href="<%= hr_lite.award_path(award) %>">Certificate</a>
               </div>
               <div class="hrl-feed__meta"><%= award.citation %></div>
             </div>

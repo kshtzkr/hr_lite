@@ -1,0 +1,12 @@
+<% title = "#{HrLite.display_name(@award.user)} — #{@award.title}, #{@award.period_label}" %>
+<% content_for(:page_title) { title } %>
+<% content_for(:head) do %>
+  <meta property="og:title" content="<%= title %>">
+  <meta property="og:description" content="Certificate of recognition from <%= HrLite.config.company.call[:name] %>.">
+  <% if (logo = HrLite.config.company.call[:email_logo_url]).present? %><meta property="og:image" content="<%= logo %>"><% end %>
+<% end %>
+<div class="hrl-page__head">
+  <h1 class="hrl-page__title"><%= @award.title %> — <%= @award.period_label %></h1>
+  <p class="hrl-page__sub">Awarded to <strong><%= HrLite.display_name(@award.user) %></strong> in recognition of outstanding work and dedication.</p>
+</div>
+<a class="hrl-btn hrl-btn--primary" href="<%= hr_lite.shared_award_path(params[:token], format: :pdf) %>">Open certificate</a>

@@ -8,7 +8,7 @@ module HrLite
 
     CATEGORIES = %w[
       salary_certificate employment_certificate address_change bank_change
-      document_request payroll_query tax_query insurance_query policy_query id_card other
+      document_request payroll_query tax_query insurance_query policy_query award_certificate id_card other
     ].freeze
 
     belongs_to :user, class_name: HrLite.config.user_class

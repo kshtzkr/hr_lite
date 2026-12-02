@@ -24,6 +24,7 @@ module HrLite
     end
 
     def title = "Employee of the #{kind}"
+    def print_subject = "Printed certificate — #{title}, #{period_label}"
 
     def period_label
       case kind
@@ -44,7 +45,7 @@ module HrLite
 
     def notify
       Notifications.publish("award.won", title: "You are #{title} — #{period_label}", body: citation,
-                                         path: "/timeline", bell_to: [ user ], email_to: [ user ])
+                                         path: "/awards/#{id}", bell_to: [ user ], email_to: [ user ])
     end
   end
 end

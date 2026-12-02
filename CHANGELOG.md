@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.72.0] - 2026-12-02
+
+### Added
+
+- **An award has a certificate.** Home links each award to its page, which opens the certificate as a PDF. The winner's email links there too. The certificate carries the award, the period, the winner's name and the company; it does not print the citation.
+- **The winner can share it on LinkedIn.** The link opens a public page for that one certificate, reached by a signed id, with no login. It needs `config.public_url_base`.
+- **The winner can ask for a printed copy.** It is an Ask HR request in the new "Award certificate" category, so the people who answer requests get the bell and the email.
+
+No migrations.
+
 ## [0.71.1] - 2026-12-02
 
 ### Fixed
