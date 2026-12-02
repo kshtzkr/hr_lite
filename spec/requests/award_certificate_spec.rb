@@ -23,6 +23,17 @@ RSpec.describe "Award certificate", type: :request, no_legacy_bridge: true do
     expect(response.body).not_to include("Request printed copy")
   end
 
+  it "tells the rest of the team who won, without the citation" do
+    dev = user_with_roles(HrLite::Role::EMPLOYEE, name: "Dev")
+    bells = []
+    HrLite.config.notify = ->(**kw) { bells << kw }
+    award
+
+    notice = bells.select { |b| b[:kind] == "award.team_notice" }
+    expect(notice.map { |b| b[:user] }).to eq([ dev ])
+    expect(notice.first).to include(title: "Meera is Employee of the month — November 2026", body: nil)
+  end
+
   it "offers a colleague the certificate only" do
     sign_in user_with_roles(HrLite::Role::EMPLOYEE)
     get "/hr/awards/#{award.id}"

@@ -46,6 +46,10 @@ module HrLite
     def notify
       Notifications.publish("award.won", title: "You are #{title} — #{period_label}", body: citation,
                                          path: "/awards/#{id}", bell_to: [ user ], email_to: [ user ])
+      # The team hears who won, not the citation: that is written to the winner.
+      team = HrLite.active_employees.reject { |member| member.id == user_id }
+      Notifications.publish("award.team_notice", title: "#{HrLite.display_name(user)} is #{title} — #{period_label}",
+                                                 path: "/awards/#{id}", bell_to: team, email_to: team)
     end
   end
 end
