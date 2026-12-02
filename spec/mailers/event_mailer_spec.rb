@@ -58,6 +58,16 @@ RSpec.describe HrLite::EventMailer do
         expect(text).to include("Quota: 12 -> 15")
       end
     end
+
+    it "shows changed text as written, not as an inspected string" do
+      mail = described_class.leadership(to: [ "l@x.test" ], subject: "s", heading: "h",
+                                        diff: { "citation" => [ "Well done\r\n\r\nKeep going", "Well done" ] })
+
+      aggregate_failures do
+        expect(mail.html_part.body.to_s).to include("Well done<br><br>Keep going &rarr; Well done")
+        expect(mail.text_part.body.to_s).not_to include('"')
+      end
+    end
   end
 
   describe ".link_for" do

@@ -8,7 +8,7 @@
 <% if @diff.present? %>
 Changes:
 <% @diff.each do |attr, change| %>
-- <%= attr.to_s.humanize %>: <%= change.is_a?(Array) ? "#{change[0].inspect} -> #{change[1].inspect}" : change %>
+- <%= attr.to_s.humanize %>: <%= change.is_a?(Array) ? change.map { |v| v.is_a?(String) ? v : v.inspect }.join(" -> ") : change %>
 <% end %>
 <% end %>
 <% if @cta_url %>
