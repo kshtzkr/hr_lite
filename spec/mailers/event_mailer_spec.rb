@@ -41,6 +41,12 @@ RSpec.describe HrLite::EventMailer do
     end
   end
 
+  it "keeps the paragraphs of a multi-line body" do
+    mail = described_class.event(to: "a@x.test", subject: "s", heading: "h", body: "Well done\r\n\r\nKeep going")
+
+    expect(mail.html_part.body.to_s).to include("<p>Well done</p>").and include("<p>Keep going</p>")
+  end
+
   describe "#leadership" do
     it "renders the diff table to every leadership address" do
       mail = described_class.leadership(

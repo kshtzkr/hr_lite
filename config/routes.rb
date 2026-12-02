@@ -60,6 +60,8 @@ HrLite::Engine.routes.draw do
   get "calendar", to: "calendar#show"
   get "search", to: "search#show", as: :search
   resources :salary_slips, only: %i[index show]
+  get "awards/shared/:token", to: "awards#shared", as: :shared_award
+  resources :awards, only: :show
   resource :employee_profile, only: :show, path: "profile"
   patch "id_card/photo", to: "id_cards#photo", as: :id_card_photo
   get "id_card(/:user_id)", to: "id_cards#show", as: :id_card

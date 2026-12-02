@@ -1,0 +1,24 @@
+<% content_for(:page_title) { "Certificate" } %>
+<% share_url = HrLite.public_url("/awards/shared/#{@award.signed_id(purpose: :certificate)}") %>
+<div class="hrl-page__head">
+  <h1 class="hrl-page__title"><%= @award.title %> — <%= @award.period_label %></h1>
+  <p class="hrl-page__sub">Awarded to <strong><%= hr_display_name(@award.user) %></strong>.</p>
+</div>
+<section class="hrl-card">
+  <div class="hrl-row">
+    <a class="hrl-btn hrl-btn--primary" href="<%= hr_lite.award_path(@award, format: :pdf) %>" target="_blank" rel="noopener">Open certificate</a>
+    <% if @award.user_id == hr_current_user.id %>
+      <% if share_url %>
+        <a class="hrl-btn" href="https://www.linkedin.com/sharing/share-offsite/?url=<%= CGI.escape(share_url) %>" target="_blank" rel="noopener">Share on LinkedIn</a>
+      <% end %>
+      <% unless @print_requested %>
+        <%= button_to "Request printed copy", hr_lite.hr_requests_path, class: "hrl-btn",
+              params: { hr_request: { category: "award_certificate", subject: @award.print_subject,
+                                      body: HrLite.public_url("/awards/#{@award.id}.pdf") } } %>
+      <% end %>
+    <% end %>
+  </div>
+  <% if @print_requested %>
+    <p class="hrl-small hrl-muted">Printed copy requested on <%= @print_requested.to_date.strftime("%d %b %Y") %>.</p>
+  <% end %>
+</section>

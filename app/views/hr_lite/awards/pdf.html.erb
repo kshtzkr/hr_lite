@@ -1,0 +1,17 @@
+<% company = HrLite.config.company.call %>
+<% name = company[:brand].presence || company[:name] %>
+<div style="border:3px double #111; padding:140px 40px; text-align:center; color:#111;">
+  <% if company[:logo_url].present? %>
+    <img src="<%= company[:logo_url] %>" alt="<%= name %>" style="height:64px;">
+  <% end %>
+  <div style="font-size:13px; letter-spacing:4px; color:#666; margin-top:100px;">CERTIFICATE OF RECOGNITION</div>
+  <div style="font-size:42px; font-weight:700; margin-top:28px;">Employee of the <%= @award.kind.capitalize %></div>
+  <div style="font-size:20px; margin-top:10px;"><%= @award.period_label %></div>
+  <div style="font-size:15px; color:#666; margin-top:120px;">Presented to</div>
+  <div style="font-size:36px; margin-top:14px; padding-bottom:14px; border-bottom:1px solid #111; display:inline-block;"><%= HrLite.display_name(@award.user) %></div>
+  <div style="font-size:15px; line-height:1.6; margin-top:28px;">in recognition of outstanding work and dedication.</div>
+  <div style="font-size:12px; color:#666; margin-top:190px;">
+    Issued by <%= company[:name].presence || name %> on <%= @award.created_at.to_date.strftime("%d %B %Y") %>
+    <% if (contact = company.values_at(:phone, :email, :website).compact_blank).any? %><br><%= contact.join(" · ") %><% end %>
+  </div>
+</div>
