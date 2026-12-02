@@ -7,7 +7,7 @@ RSpec.describe "Award certificate", type: :request, no_legacy_bridge: true do
 
   before do
     HrLite.config.public_url_base = "https://hr.acme.test/hr"
-    HrLite.config.render_pdf = ->(template:, assigns:, cache_key:) { "%PDF #{template}" }
+    HrLite.config.render_pdf = ->(template:, assigns:, cache_key:, options:) { "%PDF #{template} #{options[:orientation]}" }
   end
 
   it "gives the winner the PDF, a LinkedIn link and a printed-copy request" do
@@ -15,7 +15,7 @@ RSpec.describe "Award certificate", type: :request, no_legacy_bridge: true do
     get "/hr/awards/#{award.id}"
     expect(response.body).to include("linkedin.com/sharing/share-offsite/?url=#{CGI.escape("https://hr.acme.test/hr/awards/shared/#{token}")}")
     get "/hr/awards/#{award.id}.pdf"
-    expect(response.body).to eq("%PDF hr_lite/awards/pdf")
+    expect(response.body).to eq("%PDF hr_lite/awards/pdf Landscape")
 
     post "/hr/hr_requests", params: { hr_request: { category: "award_certificate", subject: award.print_subject } }
     get "/hr/awards/#{award.id}"

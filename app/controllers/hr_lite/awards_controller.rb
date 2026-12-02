@@ -25,7 +25,9 @@ module HrLite
         format.pdf do
           name = HrLite.display_name(@award.user)
           pdf = PdfRenderer.render(template: "hr_lite/awards/pdf", assigns: { award: @award },
-                                   cache_key: [ "hr_lite_award_v1", @award.id, @award.updated_at.to_i, name ].join("/"))
+                                   cache_key: [ "hr_lite_award_v2", @award.id, @award.updated_at.to_i, name ].join("/"),
+                                   options: { orientation: "Landscape", disable_smart_shrinking: true,
+                                              margin: { top: 0, bottom: 0, left: 0, right: 0 } })
           next head(:not_found) unless pdf
 
           send_data pdf, filename: "#{@award.title.parameterize}-#{@award.period_start}.pdf",

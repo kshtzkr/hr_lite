@@ -31,7 +31,7 @@ Every `HrLite.configure` key, its default, and when to override it.
 | `crm_search` | `nil` | `->(user, query) { [{ id:, label: }] }` — leads offered when linking a meeting or trip (the host decides who may see which). |
 | `crm_find` | `nil` | `->(id) { { label:, url: } or nil }` — validates a picked lead and links it from the HR timeline. |
 | `require_punch_location` | `false` | `true` = a punch with no GPS fix is refused ("Location is required…") instead of being recorded and flagged. |
-| `render_pdf` | `nil` | `->(template:, assigns:, cache_key:)` returning PDF bytes. Unset: built-in WickedPdf if the gem is present, else PDF is disabled with a flash. |
+| `render_pdf` | `nil` | `->(template:, assigns:, cache_key:, options: {})` returning PDF bytes. `options` are wkhtmltopdf's and arrive only for the award certificate (landscape, no margins, no smart shrinking); render it in a layout with no body margin. The certificate also reads `company[:certificate_logo_url]` (a white logo, as a data URI) and `company[:certificate_signatory]` (`{ name:, title:, signature_url: }`). Unset: built-in WickedPdf if the gem is present, else PDF is disabled with a flash. |
 | `company` | `{name: "Company"}` | Lambda → `{name:, address:, logo_path:}` for slips/emails/shell brand. |
 | `time_zone` | `Asia/Kolkata` | Wraps every HR request (`Time.use_zone`). |
 | `currency_symbol` | `₹` | Display only. |
