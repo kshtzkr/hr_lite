@@ -15,6 +15,9 @@ RSpec.describe "Forms in the native app", type: :system do
     allow_any_instance_of(ApplicationController).to receive(:current_user).and_return(user)
   end
 
+  # Capybara 3.40 resets Chrome with Storage.clearDataForOrigin("*"), which Chrome 158 refuses. A closed browser has nothing to reset.
+  after { page.driver.quit }
+
   def apply_for_leave
     visit "/hr/leave_requests/new"
     choose "Casual", allow_label_click: true
