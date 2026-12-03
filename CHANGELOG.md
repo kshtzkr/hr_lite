@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.76.0] - 2026-12-03
+
+### Added
+- Payslip preview: the admin slip page leads with the payslip itself and has a Download PDF button at any
+  run status. Until the run is published the document says "Draft. Not yet published to the employee."
+- `config.company` may return `registrations`, an ordered list of `[label, value]` (PAN, TAN, GSTIN…),
+  printed under the company address.
+
+### Changed
+- The payslip's styles ship inside the payslip, so a host PDF layout renders it styled.
+- Slip PDF cache key is `hr_lite_slip_v5` and also follows the user record and `config.company`.
+- "Detail" on a payroll run row is now "Payslip".
+
 ## [0.75.0] - 2026-12-03
 
 ### Changed

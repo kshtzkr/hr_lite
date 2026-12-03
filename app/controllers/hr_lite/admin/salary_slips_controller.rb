@@ -10,6 +10,10 @@ module HrLite
       def show
         @slip = SalarySlip.includes(:payroll_run).find(params[:id])
         @profile = @slip.user_profile
+        respond_to do |format|
+          format.html
+          format.pdf { send_slip_pdf(@slip, fallback: admin_salary_slip_path(@slip), code: @profile&.employee_code) }
+        end
       end
 
       # Review-stage overrides (LOP days / monthly TDS) — the slip rebuilds

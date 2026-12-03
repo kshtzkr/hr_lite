@@ -16,7 +16,7 @@ module HrLite
 
       respond_to do |format|
         format.html
-        format.pdf { send_slip_pdf(@slip) }
+        format.pdf { send_slip_pdf(@slip, fallback: salary_slip_path(@slip)) }
       end
     end
 
@@ -24,21 +24,6 @@ module HrLite
 
     def own_released
       SalarySlip.released.where(user_id: hr_current_user.id)
-    end
-
-    def send_slip_pdf(slip)
-      pdf = PdfRenderer.render(
-        template: "hr_lite/salary_slips/pdf",
-        assigns: { slip: slip, profile: slip.user_profile },
-        cache_key: slip.pdf_cache_key
-      )
-      if pdf
-        send_data pdf, filename: "salary-slip-#{slip.period_month.strftime('%Y-%m')}.pdf",
-                       type: "application/pdf", disposition: "inline"
-      else
-        redirect_to salary_slip_path(slip),
-                    alert: "PDF downloads are not configured on this install."
-      end
     end
   end
 end

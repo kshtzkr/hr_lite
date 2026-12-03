@@ -128,5 +128,20 @@ module HrLite
       @page = @total_pages if @page > @total_pages
       scope.offset((@page - 1) * @per).limit(@per)
     end
+
+    # fallback: where to go when no PDF renderer is configured; code: tells one employee's file from another's.
+    def send_slip_pdf(slip, fallback:, code: nil)
+      pdf = PdfRenderer.render(
+        template: "hr_lite/salary_slips/pdf",
+        assigns: { slip: slip, profile: slip.user_profile },
+        cache_key: slip.pdf_cache_key
+      )
+      if pdf
+        send_data pdf, filename: [ "salary-slip", code, slip.period_month.strftime("%Y-%m") ].compact.join("-") + ".pdf",
+                       type: "application/pdf", disposition: "inline"
+      else
+        redirect_to fallback, alert: "PDF downloads are not configured on this install."
+      end
+    end
   end
 end

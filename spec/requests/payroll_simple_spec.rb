@@ -14,6 +14,39 @@ RSpec.describe "Payroll without the detours", type: :request do
     sign_in owner
   end
 
+  it "lets payroll download a slip's PDF before and after publishing, and nobody else" do
+    slip = run.salary_slips.first
+    allow(HrLite::PdfRenderer).to receive(:render) do |template:, assigns:, **|
+      ActionController::Base.render(template: template, layout: "hr_lite/pdf", assigns: assigns)
+    end
+    get "/hr/admin/payroll_runs/#{run.id}"
+    expect(response.body).to include(">Payslip</a>")
+    get "/hr/admin/salary_slips/#{slip.id}"
+    expect(response.body).to include("/hr/admin/salary_slips/#{slip.id}.pdf").and include("Draft. Not yet published")
+
+    get "/hr/admin/salary_slips/#{slip.id}.pdf"
+    expect(response.headers["Content-Disposition"]).to include("salary-slip-#{profile.employee_code}-2027-06.pdf")
+    expect(response.body).to include("Draft. Not yet published to the employee.")
+
+    key = slip.pdf_cache_key
+    employee.touch(time: 1.minute.from_now) # a corrected name must not serve the cached draft
+    expect(slip.reload.pdf_cache_key).not_to eq(key)
+
+    run.finalize!(actor: owner)
+    run.publish!(actor: owner)
+    get "/hr/admin/salary_slips/#{slip.id}.pdf"
+    expect(response.body).to include("Salary slip")
+    expect(response.body).not_to include("Draft.")
+
+    allow(HrLite::PdfRenderer).to receive(:render).and_return(nil)
+    get "/hr/admin/salary_slips/#{slip.id}.pdf"
+    expect(response).to redirect_to("/hr/admin/salary_slips/#{slip.id}")
+
+    sign_in employee
+    get "/hr/admin/salary_slips/#{slip.id}.pdf"
+    expect(response).not_to have_http_status(:ok)
+  end
+
   it "picks unpaid days on the slip's calendar, keeps the TDS override, and lets HR do it" do
     slip = run.salary_slips.first
     patch "/hr/admin/salary_slips/#{slip.id}", params: { salary_slip: { tds_override: "500" } }
