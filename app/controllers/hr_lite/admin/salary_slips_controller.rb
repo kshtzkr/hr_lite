@@ -2,7 +2,9 @@ module HrLite
   module Admin
     class SalarySlipsController < SuperadminController
       # A CA reads a slip to verify it (payroll.view, all) without running payroll.
-      skip_before_action :require_money_access!, only: :show
+      skip_before_action :require_money_access!, only: %i[show update]
+      # HR approves payroll, so HR may correct a slip in review as whoever runs payroll may.
+      before_action -> { hr_can?("payroll.approve", scope: :all) || require_money_access! }, only: :update
       before_action -> { hr_require_permission!("payroll.view", scope: :all) }, only: :show
 
       def show
@@ -20,7 +22,18 @@ module HrLite
                              alert: "Overrides are only editable while the run is in review."
         end
 
-        lop_override = params.dig(:salary_slip, :lop_override).presence
+        # The calendar posts the ticked days; their sum is the unpaid count. Other forms leave both alone.
+        ticked = params.dig(:salary_slip, :unpaid)
+        unpaid = slip.unpaid_days
+        lop_override = slip.lop_override&.to_s
+        if ticked
+          days = run.period_month.all_month.map(&:iso8601)
+          unpaid = params[:reset] ? nil : ticked.to_unsafe_h.select { |date, value| days.include?(date) && %w[0.5 1].include?(value) }
+          lop_override = unpaid&.values&.sum(&:to_d)&.to_s
+        elsif params[:salary_slip]&.key?(:lop_override)
+          unpaid = nil
+          lop_override = params.dig(:salary_slip, :lop_override).presence
+        end
         # The run table posts unpaid days alone: a TDS override it never showed stays.
         tds_override = params[:salary_slip]&.key?(:tds_override) ? params.dig(:salary_slip, :tds_override).presence : slip.tds_override&.to_s
         profile = EmployeeProfile.find_by(user_id: slip.user_id)
@@ -49,7 +62,7 @@ module HrLite
           run: run, user: slip.user, structure: structure, profile: profile,
           lop_override: lop, tds_override: tds, skip: skip
         )
-        slip.update!(attributes)
+        slip.update!(attributes.merge(unpaid_days: unpaid))
 
         AuditLog.record!(
           action: "override", subject: slip, actor: hr_current_user,
@@ -57,7 +70,7 @@ module HrLite
                      "lop_override" => lop_override || "cleared", "not_deducted" => skip.join(" ").presence || "none",
                      "tds_override" => tds_override ? "[changed]" : "cleared" }
         )
-        redirect_back_or_to admin_salary_slip_path(slip), notice: "Slip recomputed with overrides."
+        redirect_to (ticked ? admin_payroll_run_path(run) : admin_salary_slip_path(slip)), notice: "Slip recomputed with overrides."
       rescue ArgumentError
         redirect_to admin_salary_slip_path(params[:id]), alert: "Overrides must be numbers."
       end

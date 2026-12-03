@@ -26,6 +26,14 @@ module HrLite
       users.index_with { |user| self.for(user: user, month: month) }.transform_keys(&:id)
     end
 
+    # Which dates the unpaid days fall on, as { date => days } — the same math, one day at a time.
+    def self.lop_dates(user:, month:)
+      range = month.beginning_of_month..month.end_of_month
+      profile = EmployeeProfile.find_by(user_id: user.id)
+      status = DayStatus.new(user: user, range: range)
+      range.index_with { |date| from_day_status(status, date..date, profile: profile)[:lop_days] }.reject { |_, days| days.zero? }
+    end
+
     def self.from_day_status(day_status, range, profile: nil)
       summary = {
         present: 0.to_d, half_day: 0.to_d, paid_leave: 0.to_d, unpaid_leave: 0.to_d,

@@ -12,7 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Whoever can run payroll approves and publishes a run in one step.** An approver who cannot run payroll still needs a second approval from one who can. Before, every run took two people.
-- **Unpaid days are edited in the payroll run's own row** while the run is in review. The slip page keeps its full override form.
+- **Unpaid days are picked on a calendar.** A slip in review shows the month; a ticked day is unpaid, an unticked one is paid, and the letter in each day is what attendance says. The payroll run links to it from each person's row and saving returns there. It replaces the "LOP days override" number box.
+- **HR (payroll.approve) can correct a slip in review**, as whoever runs payroll can.
 
 ### Added
 
@@ -20,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **An employee's admin page has a Payslips card.** With no slip yet it says which month the first one is for and why.
 - **"Fix an earlier month" on a payroll run.** Enter unpaid days and the month they belong to; the pay item is priced at that month's gross ÷ its days × the days. Arrears pays them back, Other deduction takes them. The paid month is not reopened.
 
-No migrations.
+One migration: `unpaid_days` on salary slips.
 
 ## [0.74.0] - 2026-12-02
 

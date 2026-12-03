@@ -23,14 +23,40 @@
 </section>
 
 <% if @slip.payroll_run.review? %>
+  <section class="hrl-card" id="unpaid-days">
+    <h2 class="hrl-card__title">Unpaid days: <%= hrl_days(@slip.effective_lop_days) %></h2>
+    <p class="hrl-small hrl-muted">Tick a day to leave it unpaid, untick it to pay it. Attendance says: A absent, P present, L leave, H holiday, WO weekly off.</p>
+    <%= form_with url: hr_lite.admin_salary_slip_path(@slip), method: :patch, local: true do %>
+      <%= hidden_field_tag "salary_slip[unpaid][none]", "" %>
+      <% month = @slip.payroll_run.period_month
+         status = HrLite::DayStatus.new(user: @slip.user, range: month.all_month)
+         from_attendance = HrLite::AttendanceSummary.lop_dates(user: @slip.user, month: month)
+         unpaid = @slip.unpaid_days || from_attendance.transform_keys(&:iso8601) %>
+      <div class="hrl-mgrid hrl-mgrid--pick" role="group" aria-label="Unpaid days in <%= month.strftime('%B %Y') %>">
+        <% %w[Mo Tu We Th Fr Sa Su].each do |d| %><div class="hrl-mgrid__head"><%= d %></div><% end %>
+        <% (month.cwday - 1).times do %><div></div><% end %>
+        <% month.all_month.each do |date| %>
+          <% code, word = HrLite::ApplicationHelper::DAY_STATES[status.for(date).kind]
+             half = (unpaid[date.iso8601] || from_attendance[date]).to_d == BigDecimal("0.5") %>
+          <label class="hrl-mgrid__day">
+            <%= check_box_tag "salary_slip[unpaid][#{date.iso8601}]", half ? "0.5" : "1", unpaid.key?(date.iso8601), id: "unpaid_#{date.iso8601}",
+                              "aria-label": "#{date.strftime('%-d %b')}, #{word}, unpaid#{' half day' if half}" %>
+            <span class="hrl-mgrid__num"><%= date.day %></span>
+            <span class="hrl-mgrid__tag"><%= code %><%= " ½" if half && code != "½" %></span>
+          </label>
+        <% end %>
+      </div>
+      <div class="hrl-form-actions">
+        <%= submit_tag "Save unpaid days", class: "hrl-btn hrl-btn--primary" %>
+        <% if @slip.lop_override %><%= submit_tag "Back to attendance", name: "reset", class: "hrl-btn" %><% end %>
+      </div>
+    <% end %>
+  </section>
+
   <section class="hrl-card">
     <h2 class="hrl-card__title">Overrides</h2>
     <p class="hrl-small hrl-muted">Overrides survive recomputes. Clear a field to remove its override.</p>
     <%= form_with url: hr_lite.admin_salary_slip_path(@slip), method: :patch, scope: :salary_slip, local: true do |f| %>
-      <div class="hrl-field">
-        <%= f.label :lop_override, "LOP days override (attendance says #{@slip.lop_days})" %>
-        <%= f.number_field :lop_override, step: 0.5, value: @slip.lop_override %>
-      </div>
       <div class="hrl-field">
         <%= f.label :tds_override, "Monthly TDS override" %>
         <%= f.number_field :tds_override, step: 1, value: @slip.tds_override %>
