@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.75.0] - 2026-12-03
+
+### Added
+
+- The winner's award email carries the certificate as a PDF attachment. Hosts with no PDF renderer send the email without it, and so does a render that fails.
+
+No migrations.
+
 ## [0.74.0] - 2026-12-02
 
 ### Added

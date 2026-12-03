@@ -34,6 +34,21 @@ RSpec.describe "Award certificate", type: :request, no_legacy_bridge: true do
     expect(notice.first).to include(title: "Meera is Employee of the month — November 2026", body: nil)
   end
 
+  it "attaches the certificate to the winner's email, not the team's" do
+    dev = user_with_roles(HrLite::Role::EMPLOYEE, name: "Dev")
+    perform_enqueued_jobs { award }
+
+    by_to = ActionMailer::Base.deliveries.index_by { |mail| mail.to.first }
+    expect(by_to[meera.email].attachments.map(&:filename)).to eq([ "employee-of-the-month-2026-11-01.pdf" ])
+    expect(by_to[dev.email].attachments).to be_empty
+  end
+
+  it "still emails the winner when the certificate cannot be rendered" do
+    HrLite.config.render_pdf = ->(**) { raise "wkhtmltopdf died" }
+    perform_enqueued_jobs { award }
+    expect(ActionMailer::Base.deliveries.find { |mail| mail.to == [ meera.email ] }.attachments).to be_empty
+  end
+
   it "offers a colleague the certificate only" do
     sign_in user_with_roles(HrLite::Role::EMPLOYEE)
     get "/hr/awards/#{award.id}"
