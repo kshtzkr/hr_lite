@@ -3,7 +3,8 @@ module HrLite
   # body, detail lines, diff table) is assembled by the Notifications bus so
   # adding an event never means adding a template.
   class EventMailer < ApplicationMailer
-    def event(to:, subject:, heading:, body: nil, lines: [], path: nil, link_url: nil)
+    def event(to:, subject:, heading:, body: nil, lines: [], path: nil, link_url: nil, award: nil)
+      attach_certificate(award) if award
       @heading = heading
       @body = body
       @lines = Array(lines)
@@ -28,6 +29,16 @@ module HrLite
       return nil if path.blank?
 
       HrLite.public_url(path)
+    end
+
+    private
+
+    # A failed render must not cost the winner their email.
+    def attach_certificate(award)
+      pdf = award.certificate_pdf
+      attachments[award.certificate_filename] = pdf if pdf
+    rescue => e
+      HrLite.record_failure("award.certificate", e, subject: award)
     end
   end
 end

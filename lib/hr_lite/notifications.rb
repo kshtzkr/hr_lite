@@ -99,7 +99,7 @@ module HrLite
       # `skip_leadership:` is for a delayed employee half of an event whose
       # leadership copy already went out.
       def publish(event, title:, body: nil, path: nil, bell_to: [], email_to: [], lines: [],
-                  diff: nil, link_url: nil, leadership: {}, skip_leadership: false)
+                  diff: nil, link_url: nil, leadership: {}, skip_leadership: false, award: nil)
         row = matrix[event.to_s]
         unless row
           Rails.logger.warn("[hr_lite] unknown notification event #{event}")
@@ -111,7 +111,7 @@ module HrLite
         lead_path = leadership[:path] || path
 
         deliver_bells(event, row, bell_to, title, body, path)
-        deliver_emails(event, row, email_to, title, body, path, lines, link_url)
+        deliver_emails(event, row, email_to, title, body, path, lines, link_url, award)
         return if skip_leadership
 
         deliver_leadership_email(event, row, lead_title, lead_body, lead_path, lines, diff)
@@ -129,7 +129,7 @@ module HrLite
         end
       end
 
-      def deliver_emails(event, row, email_to, title, body, path, lines, link_url = nil)
+      def deliver_emails(event, row, email_to, title, body, path, lines, link_url = nil, award = nil)
         return unless row[:email]
 
         # Rescued PER RECIPIENT. Wrapping the whole loop meant one bad address
@@ -143,7 +143,7 @@ module HrLite
 
           begin
             mail = EventMailer.event(to: user.email, subject: title, heading: title,
-                                     body: body, lines: lines, path: path, link_url: link_url)
+                                     body: body, lines: lines, path: path, link_url: link_url, award: award)
             # Busy or in a meeting: the email waits until that ends.
             held = held_until[user.id]
             held ? mail.deliver_later(wait_until: held) : mail.deliver_later

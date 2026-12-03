@@ -25,6 +25,13 @@ module HrLite
 
     def title = "Employee of the #{kind}"
     def print_subject = "Printed certificate — #{title}, #{period_label}"
+    def certificate_filename = "#{title.parameterize}-#{period_start}.pdf"
+
+    # nil when the host has no PDF renderer.
+    def certificate_pdf
+      PdfRenderer.render(template: "hr_lite/awards/pdf", assigns: { award: self },
+                         cache_key: [ "hr_lite_award_v1", id, updated_at.to_i, HrLite.display_name(user) ].join("/"))
+    end
 
     def period_label
       case kind
@@ -45,7 +52,7 @@ module HrLite
 
     def notify
       Notifications.publish("award.won", title: "You are #{title} — #{period_label}", body: citation,
-                                         path: "/awards/#{id}", bell_to: [ user ], email_to: [ user ])
+                                         path: "/awards/#{id}", bell_to: [ user ], email_to: [ user ], award: self)
       # The team hears who won, not the citation: that is written to the winner.
       team = HrLite.active_employees.reject { |member| member.id == user_id }
       Notifications.publish("award.team_notice", title: "#{HrLite.display_name(user)} is #{title} — #{period_label}",
