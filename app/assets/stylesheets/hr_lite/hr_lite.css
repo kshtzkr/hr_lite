@@ -706,3 +706,9 @@ a.hrl-tree__name { display: inline-flex; align-items: center; min-height: var(--
 .hrl-public__logo { display: block; height: 40px; width: auto; margin-bottom: var(--hrl-s-4); }
 .hrl-kpi--link { display: block; min-height: var(--hrl-target); color: inherit; text-decoration: none; }
 .hrl-kpi--link:hover { border-color: var(--hrl-accent); }
+
+/* Payslip on a phone: stack the two tables. Lives here, not in the payslip's own style block:
+   wkhtmltopdf matches a max-width query and would stack them on paper too. */
+@media (max-width: 480px) {
+  body .payslip .cols, body .payslip .cols > div, body .payslip .cols > div + div { display: block; padding-left: 0; }
+}

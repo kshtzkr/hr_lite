@@ -4,7 +4,10 @@
   <style>
     /* em sizes: 12px paper base, larger on screen */
     .payslip { background: #fff; color: #111; border: 1px solid #ddd; border-radius: 10px; padding: 18px; margin-bottom: 14px; }
-    .payslip .pdf-head { display: flex; justify-content: space-between; align-items: flex-start; }
+    /* table layout, not flex: wkhtmltopdf lays flex out as a stack */
+    .payslip .pdf-head, .payslip .cols { display: table; width: 100%; table-layout: fixed; }
+    .payslip .pdf-head > div, .payslip .cols > div { display: table-cell; vertical-align: top; }
+    .payslip .cols > div + div { padding-left: 14px; }
     .payslip .pdf-company { font-size: 1.33em; font-weight: 700; }
     .payslip .pdf-muted { color: #666; }
     .payslip h2 { font-size: 1.25em; margin: 0 0 4px; }
@@ -15,9 +18,6 @@
     .payslip tr.total td { font-weight: 700; border-top: 2px solid #111; }
     .payslip .pdf-net { background: #f0f7f2; border-radius: 8px; padding: 12px 16px; font-size: 1.17em; font-weight: 700; }
     .payslip .pdf-foot { font-size: .75em; color: #888; margin-top: 16px; }
-    .payslip .cols { display: flex; gap: 14px; }
-    .payslip .cols > div { flex: 1; }
-    @media (max-width: 480px) { .payslip .cols { display: block; } }
   </style>
   <% unless slip.published? %><p class="pdf-muted">Draft. Not yet published to the employee.</p><% end %>
   <div class="pdf-head">

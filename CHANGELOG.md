@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.76.1] - 2026-12-03
+
+### Fixed
+- Payslip PDF: earnings and deductions sit side by side, and the title sits beside the company block, under wkhtmltopdf too. It stacked them because it does not lay out flex. Cache key is `hr_lite_slip_v6`.
+
 ## [0.76.0] - 2026-12-03
 
 ### Added
