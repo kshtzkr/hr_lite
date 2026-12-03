@@ -28,7 +28,7 @@ RSpec.describe "salary slip PDF template under a host renderer" do
 
     expect(html).to include("+91 80 1234 5678 · acme.test") # who sent it and how to reach them
     expect(html).to include("TAN: BLRA12345B").and include("Draft. Not yet published to the employee.")
-    expect(slip.pdf_cache_key).to start_with("hr_lite_slip_v5/")
+    expect(slip.pdf_cache_key).to start_with("hr_lite_slip_v6/")
     expect(html).to match(%r{Payable days: \d+(\.5)? / \d+ \(unpaid \d+(\.5)?\)}) # no "26.0"
     expect(html).to include("Salary slip")
       .and include("rupees")           # AmountInWords PORO, not a helper

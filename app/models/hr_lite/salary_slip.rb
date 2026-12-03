@@ -67,7 +67,7 @@ module HrLite
 
     # Bump the version when the PDF template changes, or the old layout serves until the cache expires.
     def pdf_cache_key
-      [ "hr_lite_slip_v5", id, updated_at.to_i, payroll_run.status, user_profile&.updated_at.to_i,
+      [ "hr_lite_slip_v6", id, updated_at.to_i, payroll_run.status, user_profile&.updated_at.to_i,
         user.updated_at.to_i, Digest::MD5.hexdigest(HrLite.config.company.call.to_s) ].join("/")
     end
 
