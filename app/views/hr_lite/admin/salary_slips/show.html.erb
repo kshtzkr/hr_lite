@@ -3,10 +3,11 @@
   <h1 class="hrl-page__title"><%= hr_display_name(@slip.user) %> — <%= @slip.period_month.strftime("%B %Y") %></h1>
   <div class="hrl-page__actions">
     <a class="hrl-btn" href="<%= hr_lite.admin_payroll_run_path(@slip.payroll_run) %>">Back to run</a>
+    <a class="hrl-btn" href="<%= hr_lite.admin_salary_slip_path(@slip, format: :pdf) %>">Download PDF</a>
   </div>
 </div>
 
-<%= render "hr_lite/salary_slips/slip_detail", slip: @slip, profile: @profile %>
+<%= render "hr_lite/salary_slips/payslip", slip: @slip, profile: @profile %>
 
 <section class="hrl-card">
   <h2 class="hrl-card__title">Tax working</h2>

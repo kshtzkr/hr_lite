@@ -32,7 +32,7 @@ Every `HrLite.configure` key, its default, and when to override it.
 | `crm_find` | `nil` | `->(id) { { label:, url: } or nil }` — validates a picked lead and links it from the HR timeline. |
 | `require_punch_location` | `false` | `true` = a punch with no GPS fix is refused ("Location is required…") instead of being recorded and flagged. |
 | `render_pdf` | `nil` | `->(template:, assigns:, cache_key:)` returning PDF bytes. Unset: built-in WickedPdf if the gem is present, else PDF is disabled with a flash. |
-| `company` | `{name: "Company"}` | Lambda → `{name:, address:, logo_path:}` for slips/emails/shell brand. |
+| `company` | `{name: "Company"}` | Lambda → `{name:, address:, logo_path:}` for slips/emails/shell brand. Optional `registrations: [["PAN", "…"], ["TAN", "…"]]` prints under the address on the payslip. |
 | `time_zone` | `Asia/Kolkata` | Wraps every HR request (`Time.use_zone`). |
 | `currency_symbol` | `₹` | Display only. |
 | `on_designation_change` | no-op | `->(user, designation)` fired after every promotion/role change — mirror into your own user model here. Exceptions swallowed. |
