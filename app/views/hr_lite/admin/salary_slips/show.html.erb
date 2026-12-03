@@ -25,25 +25,34 @@
 <% if @slip.payroll_run.review? %>
   <section class="hrl-card" id="unpaid-days">
     <h2 class="hrl-card__title">Unpaid days: <%= hrl_days(@slip.effective_lop_days) %></h2>
-    <p class="hrl-small hrl-muted">Tick a day to leave it unpaid, untick it to pay it. Attendance says: A absent, P present, L leave, H holiday, WO weekly off.</p>
+    <p class="hrl-small hrl-muted">Tap a day to pay it or leave it unpaid: full day, first half or second half. Attendance says: A absent, P present, L leave, H holiday, WO weekly off.</p>
     <%= form_with url: hr_lite.admin_salary_slip_path(@slip), method: :patch, local: true do %>
-      <%= hidden_field_tag "salary_slip[unpaid][none]", "" %>
       <% month = @slip.payroll_run.period_month
          status = HrLite::DayStatus.new(user: @slip.user, range: month.all_month)
          from_attendance = HrLite::AttendanceSummary.lop_dates(user: @slip.user, month: month)
-         unpaid = @slip.unpaid_days || from_attendance.transform_keys(&:iso8601) %>
+         choices = { "" => [ "Paid", nil ], "1" => [ "Unpaid: full day", "Full" ], "first" => [ "Unpaid: first half", "1st \u00bd" ], "second" => [ "Unpaid: second half", "2nd \u00bd" ] } %>
       <div class="hrl-mgrid hrl-mgrid--pick" role="group" aria-label="Unpaid days in <%= month.strftime('%B %Y') %>">
         <% %w[Mo Tu We Th Fr Sa Su].each do |d| %><div class="hrl-mgrid__head"><%= d %></div><% end %>
         <% (month.cwday - 1).times do %><div></div><% end %>
         <% month.all_month.each do |date| %>
-          <% code, word = HrLite::ApplicationHelper::DAY_STATES[status.for(date).kind]
-             half = (unpaid[date.iso8601] || from_attendance[date]).to_d == BigDecimal("0.5") %>
-          <label class="hrl-mgrid__day">
-            <%= check_box_tag "salary_slip[unpaid][#{date.iso8601}]", half ? "0.5" : "1", unpaid.key?(date.iso8601), id: "unpaid_#{date.iso8601}",
-                              "aria-label": "#{date.strftime('%-d %b')}, #{word}, unpaid#{' half day' if half}" %>
-            <span class="hrl-mgrid__num"><%= date.day %></span>
-            <span class="hrl-mgrid__tag"><%= code %><%= " ½" if half && code != "½" %></span>
-          </label>
+          <% day = status.for(date)
+             code, word = HrLite::ApplicationHelper::DAY_STATES[day.kind]
+             iso = date.iso8601
+             # A half day from attendance is unpaid for the half that was not worked or on leave.
+             missed = { "first" => "second", "second" => "first" }[day.record&.half_day_part || day.leave&.half_day_part] || "second"
+             chosen = @slip.unpaid_days ? @slip.unpaid_days[iso].to_s : { 1.0 => "1", 0.5 => missed }[from_attendance[date]&.to_f].to_s %>
+          <div class="hrl-mgrid__day">
+            <button type="button" class="hrl-pick__open" popovertarget="unpaid-<%= iso %>" aria-label="<%= date.strftime('%-d %b') %>, <%= word %>. Change"><%= date.day %></button>
+            <span class="hrl-mgrid__tag"><%= code %></span>
+            <% choices.each do |value, (_, short)| %><% if short %><span class="hrl-mgrid__tag hrl-pick__state hrl-pick__state--<%= value %>"><%= short %></span><% end %><% end %>
+            <fieldset popover id="unpaid-<%= iso %>" class="hrl-pick__sheet">
+              <legend><%= date.strftime("%a %-d %b") %> · attendance: <%= word %></legend>
+              <% choices.each do |value, (label, _)| %>
+                <label class="hrl-pick__opt"><%= radio_button_tag "salary_slip[unpaid][#{iso}]", value, chosen == value %> <%= label %></label>
+              <% end %>
+              <button type="button" class="hrl-btn hrl-btn--primary" popovertarget="unpaid-<%= iso %>" popovertargetaction="hide">Done</button>
+            </fieldset>
+          </div>
         <% end %>
       </div>
       <div class="hrl-form-actions">

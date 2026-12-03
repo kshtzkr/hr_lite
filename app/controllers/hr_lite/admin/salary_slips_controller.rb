@@ -22,14 +22,14 @@ module HrLite
                              alert: "Overrides are only editable while the run is in review."
         end
 
-        # The calendar posts the ticked days; their sum is the unpaid count. Other forms leave both alone.
+        # The calendar posts each day's choice (full day, first or second half); their sum is the unpaid count. Other forms leave both alone.
         ticked = params.dig(:salary_slip, :unpaid)
         unpaid = slip.unpaid_days
         lop_override = slip.lop_override&.to_s
         if ticked
           days = run.period_month.all_month.map(&:iso8601)
-          unpaid = params[:reset] ? nil : ticked.to_unsafe_h.select { |date, value| days.include?(date) && %w[0.5 1].include?(value) }
-          lop_override = unpaid&.values&.sum(&:to_d)&.to_s
+          unpaid = params[:reset] ? nil : ticked.to_unsafe_h.select { |date, value| days.include?(date) && %w[1 first second].include?(value) }
+          lop_override = unpaid&.values&.sum { |value| value == "1" ? 1 : 0.5.to_d }&.to_s
         elsif params[:salary_slip]&.key?(:lop_override)
           unpaid = nil
           lop_override = params.dig(:salary_slip, :lop_override).presence

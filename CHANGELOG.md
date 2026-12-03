@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Whoever can run payroll approves and publishes a run in one step.** An approver who cannot run payroll still needs a second approval from one who can. Before, every run took two people.
-- **Unpaid days are picked on a calendar.** A slip in review shows the month; a ticked day is unpaid, an unticked one is paid, and the letter in each day is what attendance says. The payroll run links to it from each person's row and saving returns there. It replaces the "LOP days override" number box.
+- **Unpaid days are picked on a calendar.** A slip in review shows the month; tap a day and choose Paid, Unpaid: full day, Unpaid: first half or Unpaid: second half. Each day shows its choice and what attendance says. The payroll run links to it from each person's row and saving returns there. It replaces the "LOP days override" number box.
 - **HR (payroll.approve) can correct a slip in review**, as whoever runs payroll can.
 
 ### Added

@@ -14,21 +14,21 @@ RSpec.describe "Payroll without the detours", type: :request do
     sign_in owner
   end
 
-  it "ticks unpaid days on the slip's calendar, keeps the TDS override, and lets HR do it" do
+  it "picks unpaid days on the slip's calendar, keeps the TDS override, and lets HR do it" do
     slip = run.salary_slips.first
     patch "/hr/admin/salary_slips/#{slip.id}", params: { salary_slip: { tds_override: "500" } }
     get "/hr/admin/payroll_runs/#{run.id}"
     expect(response.body).to include("/hr/admin/salary_slips/#{slip.id}#unpaid-days")
     get "/hr/admin/salary_slips/#{slip.id}"
-    expect(response.body).to include(%(name="salary_slip[unpaid][2027-06-01]"))
+    expect(response.body).to match(/name="salary_slip\[unpaid\]\[2027-06-01\]"[^>]*value="1"[^>]*checked/) # absent: full day unpaid
 
     sign_in user_with_roles(HrLite::Role::HR)
     patch "/hr/admin/salary_slips/#{slip.id}",
-          params: { salary_slip: { unpaid: { "none" => "", "2027-06-01" => "1", "2027-06-02" => "0.5", "2027-07-01" => "1", "2027-06-03" => "9" } } }
+          params: { salary_slip: { unpaid: { "2027-06-01" => "1", "2027-06-02" => "first", "2027-06-04" => "", "2027-07-01" => "1", "2027-06-03" => "9" } } }
     expect(response).to redirect_to("/hr/admin/payroll_runs/#{run.id}")
-    expect(slip.reload).to have_attributes(lop_override: 1.5, tds_override: 500, unpaid_days: { "2027-06-01" => "1", "2027-06-02" => "0.5" })
+    expect(slip.reload).to have_attributes(lop_override: 1.5, tds_override: 500, unpaid_days: { "2027-06-01" => "1", "2027-06-02" => "first" })
 
-    patch "/hr/admin/salary_slips/#{slip.id}", params: { reset: "1", salary_slip: { unpaid: { "none" => "" } } }
+    patch "/hr/admin/salary_slips/#{slip.id}", params: { reset: "1", salary_slip: { unpaid: { "2027-06-01" => "1" } } }
     expect(slip.reload).to have_attributes(lop_override: nil, unpaid_days: nil)
   end
 
