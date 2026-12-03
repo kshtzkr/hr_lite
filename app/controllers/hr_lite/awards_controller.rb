@@ -23,13 +23,10 @@ module HrLite
       respond_to do |format|
         format.html { render layout: layout if layout }
         format.pdf do
-          name = HrLite.display_name(@award.user)
-          pdf = PdfRenderer.render(template: "hr_lite/awards/pdf", assigns: { award: @award },
-                                   cache_key: [ "hr_lite_award_v1", @award.id, @award.updated_at.to_i, name ].join("/"))
+          pdf = @award.certificate_pdf
           next head(:not_found) unless pdf
 
-          send_data pdf, filename: "#{@award.title.parameterize}-#{@award.period_start}.pdf",
-                         type: "application/pdf", disposition: "inline"
+          send_data pdf, filename: @award.certificate_filename, type: "application/pdf", disposition: "inline"
         end
       end
     end

@@ -20,8 +20,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Slip PDF cache key is `hr_lite_slip_v5` and also follows the user record and `config.company`.
 - "Detail" on a payroll run row is now "Payslip".
 
-## [0.75.0] - 2026-12-03
-
 ### Changed
 
 - **Whoever can run payroll approves and publishes a run in one step.** An approver who cannot run payroll still needs a second approval from one who can. Before, every run took two people.
@@ -35,6 +33,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **"Fix an earlier month" on a payroll run.** Enter unpaid days and the month they belong to; the pay item is priced at that month's gross ÷ its days × the days. Arrears pays them back, Other deduction takes them. The paid month is not reopened.
 
 One migration: `unpaid_days` on salary slips.
+
+## [0.75.0] - 2026-12-03
+
+### Added
+
+- The winner's award email carries the certificate as a PDF attachment. Hosts with no PDF renderer send the email without it, and so does a render that fails.
+
+No migrations.
 
 ## [0.74.0] - 2026-12-02
 
