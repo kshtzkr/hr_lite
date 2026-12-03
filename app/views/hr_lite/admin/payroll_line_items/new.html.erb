@@ -28,7 +28,16 @@
       <%= f.month_field :period_month, value: @item.period_month&.strftime("%Y-%m") %>
     </div>
     <div class="hrl-field">
-      <%= f.label :amount, "Amount (₹)" %>
+      <label for="days">Unpaid days of an earlier month (optional)</label>
+      <input type="number" id="days" name="days" class="hrl-input" step="0.5" min="0.5" value="<%= params[:days] %>">
+      <p class="hrl-small hrl-muted">Fixes a month that is already paid without reopening it. Arrears pays the days back; Other deduction takes them. The amount is that month's gross ÷ its days × these days.</p>
+    </div>
+    <div class="hrl-field">
+      <label for="days_month">Which month the days belong to</label>
+      <input type="month" id="days_month" name="days_month" class="hrl-input" value="<%= params[:days_month] || @item.period_month&.prev_month&.strftime("%Y-%m") %>">
+    </div>
+    <div class="hrl-field">
+      <%= f.label :amount, "Amount (₹) — leave empty when you entered days" %>
       <%= f.text_field :amount, value: @item.amount&.to_s("F"), inputmode: "decimal" %>
     </div>
     <div class="hrl-field">

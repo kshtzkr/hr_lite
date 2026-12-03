@@ -520,6 +520,24 @@ a.hrl-tree__name { display: inline-flex; align-items: center; min-height: var(--
 .hrl-legend .hrl-mgrid__flag { position: static; display: inline-block; }
 .hrl-legend + .hrl-mgrid { margin-top: .6rem; } /* the month key sits above its grid */
 @media (min-width: 768px) { .hrl-mgrid--cal .hrl-mgrid__day { min-height: 88px; } }
+/* Unpaid-days picker on a slip in review: tap a day, pick paid / full / first half / second half. */
+.hrl-mgrid--pick { margin-inline: calc(var(--hrl-s-1) - .95rem); }
+@media (min-width: 481px) { .hrl-mgrid--pick { margin-inline: 0; max-width: 32rem; } }
+.hrl-mgrid--pick .hrl-mgrid__day { background: var(--hrl-ok-bg); border-color: transparent; }
+.hrl-mgrid--pick .hrl-mgrid__day:has([value="1"]:checked) { background: var(--hrl-bad-bg); }
+.hrl-mgrid--pick .hrl-mgrid__day:has([value="first"]:checked) { background: linear-gradient(135deg, var(--hrl-bad-bg) 50%, var(--hrl-ok-bg) 50%); }
+.hrl-mgrid--pick .hrl-mgrid__day:has([value="second"]:checked) { background: linear-gradient(135deg, var(--hrl-ok-bg) 50%, var(--hrl-bad-bg) 50%); }
+.hrl-pick__open { all: unset; cursor: pointer; font-weight: 600; }
+.hrl-pick__open::after { content: ""; position: absolute; inset: -1px; border-radius: var(--hrl-radius-sm); }
+.hrl-pick__open:focus-visible::after { outline: 2px solid var(--hrl-accent); }
+.hrl-pick__state { display: none; font-weight: 600; }
+.hrl-mgrid__day:has([value="1"]:checked) .hrl-pick__state--1,
+.hrl-mgrid__day:has([value="first"]:checked) .hrl-pick__state--first,
+.hrl-mgrid__day:has([value="second"]:checked) .hrl-pick__state--second { display: block; }
+.hrl-pick__sheet { inset: 0; margin: auto; width: min(20rem, calc(100vw - 2rem)); padding: 1rem; border: 1px solid var(--hrl-line); border-radius: var(--hrl-radius); }
+.hrl-pick__sheet legend { float: left; width: 100%; padding: 0; margin-bottom: .5rem; font-weight: 600; } /* floated: inside the box, not on its border */
+.hrl-pick__sheet::backdrop { background: rgb(0 0 0 / .35); }
+.hrl-pick__opt { clear: both; display: flex; align-items: center; gap: .6rem; min-height: var(--hrl-target); margin-bottom: var(--hrl-gap-target); cursor: pointer; }
 
 /* Utility */
 .hrl-muted { color: var(--hrl-muted); }

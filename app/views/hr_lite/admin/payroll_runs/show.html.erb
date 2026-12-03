@@ -2,7 +2,7 @@
 <div class="hrl-page__head">
   <h1 class="hrl-page__title">Payroll — <%= @run.label %></h1>
   <div class="hrl-page__actions">
-    <% if hr_can?("payroll.manage", scope: :all) %><a class="hrl-btn" href="<%= hr_lite.admin_payroll_line_items_path(month: @run.period_month.strftime("%Y-%m")) %>">One-off items</a><% end %>
+    <% if hr_can?("payroll.manage", scope: :all) %><a class="hrl-btn" href="<%= hr_lite.admin_payroll_line_items_path(month: @run.period_month.strftime("%Y-%m")) %>">One-off items</a><% if @run.draft? || @run.review? %><a class="hrl-btn" href="<%= hr_lite.new_admin_payroll_line_item_path(month: @run.period_month.strftime("%Y-%m"), fix: 1) %>">Fix an earlier month</a><% end %><% end %>
     <a class="hrl-btn" href="<%= hr_lite.admin_payroll_runs_path %>">All runs</a>
   </div>
 </div>
@@ -27,15 +27,17 @@
     <%# `processing` is offered too: a run stranded there by a killed process
         would otherwise have no control at all and block that month forever. %>
     <% manager = hr_can?("payroll.manage", scope: :all) %>
+    <% editor = manager || hr_can?("payroll.approve", scope: :all) %>
     <% if manager && (@run.draft? || @run.review? || @run.processing?) %>
       <%= button_to @run.draft? ? "Compute" : "Recompute", hr_lite.compute_admin_payroll_run_path(@run),
                     method: :post, class: @run.draft? ? "hrl-btn hrl-btn--primary" : "hrl-btn",
                     form: { data: { turbo_confirm: ("Recompute #{@run.label}? This clears #{hr_display_name(@run.first_approved_by)}'s approval." if @run.first_approved_by) } } %>
     <% end %>
-    <% if @run.review? && hr_can?("payroll.approve", scope: :all) && @run.first_approved_by_id != hr_current_user.id %>
-      <%= button_to @run.first_approved_by_id ? "Approve and publish" : "Approve", hr_lite.approve_admin_payroll_run_path(@run),
+    <% publishes = manager || @run.first_approved_by_id %>
+    <% if @run.review? && hr_can?("payroll.approve", scope: :all) && (manager || @run.first_approved_by_id != hr_current_user.id) %>
+      <%= button_to publishes ? "Approve and publish" : "Approve", hr_lite.approve_admin_payroll_run_path(@run),
                     method: :post, class: "hrl-btn hrl-btn--primary",
-                    form: { data: { turbo_confirm: [ @run.first_approved_by_id ? "Approve #{@run.label}? This finalizes the run and publishes the slips." : "Approve #{@run.label}?",
+                    form: { data: { turbo_confirm: [ publishes ? "Approve #{@run.label}? This finalizes the run and publishes the slips." : "Approve #{@run.label}?",
                                                      *("Blocking warnings: #{@run.blocking_warnings.join('; ')}" if @run.blocking_warnings.any?) ].join("\n\n") } } %>
     <% end %>
     <% if manager && @run.finalized? %>
@@ -55,7 +57,7 @@
   </div>
   <p class="hrl-small hrl-muted hrl-mt">
     <% if @run.review? %>
-      <%= @run.first_approved_by ? "Approved by #{hr_display_name(@run.first_approved_by)} on #{@run.first_approved_at.strftime('%-d %b')} — one more approver (HR or Super Admin) publishes it." : "Needs two approvals (HR and Super Admin). If nobody approves by the 3rd, a run with no blocking warnings is approved automatically." %>
+      <%= @run.first_approved_by ? "Approved by #{hr_display_name(@run.first_approved_by)} on #{@run.first_approved_at.strftime('%-d %b')} — one more approver (HR or Super Admin) publishes it." : "Whoever runs payroll approves and publishes in one step; an HR approval needs theirs after it. If nobody approves by the 3rd, a run with no blocking warnings is approved automatically." %>
     <% elsif @run.processing? %>
       <% content_for(:head) { tag.meta("http-equiv": "refresh", content: "3") } %>
       Computing… this page refreshes until the slips are ready.
@@ -66,6 +68,12 @@
 </section>
 
 <section class="hrl-card">
+  <% @skipped.each do |profile| %>
+    <div class="hrl-row hrl-row--mb">
+      <span><strong><%= hr_display_name(profile.user) %></strong> is not paid: no salary structure for <%= @run.label %>. Add one, then recompute.</span>
+      <a class="hrl-btn" href="<%= hr_lite.new_admin_employee_salary_structure_path(profile) %>">Add salary structure</a>
+    </div>
+  <% end %>
   <% if @slips.any? %>
     <div class="hrl-table-wrap">
       <table class="hrl-table hrl-table--stack">
@@ -77,12 +85,12 @@
               <td data-label="Paid days" class="hrl-num"><%= hrl_days(slip.payable_days) %></td>
               <td data-label="Unpaid (LOP)" class="hrl-num">
                 <%= hrl_days(slip.effective_lop_days) %>
-                <% if slip.lop_override %><span class="hrl-badge hrl-badge--warn">override</span><% end %>
+                <% if @run.review? && editor %><a class="hrl-btn" href="<%= hr_lite.admin_salary_slip_path(slip, anchor: "unpaid-days") %>" aria-label="Change unpaid days for <%= hr_display_name(slip.user) %>">Change days</a><% end %>
               </td>
               <td data-label="Gross" class="hrl-num"><%= hrl_money(slip.gross_earnings) %></td>
               <td data-label="Deductions" class="hrl-num"><%= hrl_money(slip.total_deductions) %></td>
               <td data-label="Net" class="hrl-num"><strong><%= hrl_money(slip.net_pay) %></strong></td>
-              <td data-label=""><a class="hrl-btn" href="<%= hr_lite.admin_salary_slip_path(slip) %>">Detail</a><% if hr_can?("attendance.view", scope: :all) %><a class="hrl-btn" href="<%= hr_lite.admin_attendance_path(slip.user_id, month: @run.period_month.strftime("%Y-%m")) %>">Attendance</a><% end %></td>
+              <td data-label=""><a class="hrl-btn" href="<%= hr_lite.admin_salary_slip_path(slip) %>">Payslip</a><% if hr_can?("attendance.view", scope: :all) %><a class="hrl-btn" href="<%= hr_lite.admin_attendance_path(slip.user_id, month: @run.period_month.strftime("%Y-%m")) %>">Attendance</a><% end %></td>
             </tr>
           <% end %>
         </tbody>

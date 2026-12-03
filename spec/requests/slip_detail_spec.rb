@@ -19,10 +19,10 @@ RSpec.describe "Slip detail summary", type: :request do
     expect(response.body).to include('28 payable / 2 <abbr title="Loss of pay: unpaid days">LOP</abbr>')
   end
 
-  it "shows the same tiles on the admin slip view, which renders the same partial" do
+  it "leads the admin slip view with the payslip itself" do
     HrLite.config.leadership_emails = [ "lead@x.test" ]
     get "/hr/admin/salary_slips/#{slip.id}"
-    expect(kpi_values.first).to eq(HrLite::Money.format(slip.net_pay))
+    expect(Nokogiri::HTML(response.body).at_css(".payslip .pdf-net").text).to include(HrLite::Money.format(slip.net_pay))
     expect(response.body).to include("Tax working")
   end
 end

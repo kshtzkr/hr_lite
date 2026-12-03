@@ -94,6 +94,29 @@
   <% end %>
 </div>
 
+<% if hr_can?("payroll.view", scope: :all) %>
+<section class="hrl-card">
+  <h2 class="hrl-card__title">Payslips</h2>
+  <% slips = HrLite::SalarySlip.where(user_id: @profile.user_id).includes(:payroll_run).recent_first.limit(12) %>
+  <% slips.each do |slip| %>
+    <div class="hrl-feed__item">
+      <div class="hrl-feed__body"><strong><%= slip.payroll_run.label %></strong> <span class="hrl-badge"><%= slip.payroll_run.status.humanize %></span> <%= hrl_money(slip.net_pay) %></div>
+      <a class="hrl-btn" href="<%= hr_lite.admin_salary_slip_path(slip) %>">Open</a>
+    </div>
+  <% end %>
+  <% if slips.empty? %>
+    <%# Payroll pays no month before the joining date or before the first salary structure. %>
+    <% first = [ @profile.date_of_joining.beginning_of_month, @structures.last&.effective_from ].compact.max %>
+    <p class="hrl-muted hrl-small">
+      <% if @structures.empty? %>No payslips yet — add a salary structure first.
+      <% elsif first.end_of_month >= Date.current %>No payslips yet. The first is for <%= first.strftime("%B %Y") %> (joining date and first salary structure); its payroll run opens on <%= first.next_month.strftime("%-d %B %Y") %>. For an earlier month, move the joining date and the structure's month back.
+      <% else %>No payslips yet. The first is for <%= first.strftime("%B %Y") %> — <a href="<%= hr_lite.admin_payroll_runs_path %>">open that month's payroll run</a> and compute it.
+      <% end %>
+    </p>
+  <% end %>
+</section>
+<% end %>
+
 <% if hr_superadmin? %>
 <section class="hrl-card">
   <h2 class="hrl-card__title">Appraisals</h2>

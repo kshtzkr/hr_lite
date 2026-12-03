@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.76.0] - 2026-12-03
+
+### Added
+- Payslip preview: the admin slip page leads with the payslip itself and has a Download PDF button at any
+  run status. Until the run is published the document says "Draft. Not yet published to the employee."
+- `config.company` may return `registrations`, an ordered list of `[label, value]` (PAN, TAN, GSTIN…),
+  printed under the company address.
+
+### Changed
+- The payslip's styles ship inside the payslip, so a host PDF layout renders it styled.
+- Slip PDF cache key is `hr_lite_slip_v5` and also follows the user record and `config.company`.
+- "Detail" on a payroll run row is now "Payslip".
+
+### Changed
+
+- **Whoever can run payroll approves and publishes a run in one step.** An approver who cannot run payroll still needs a second approval from one who can. Before, every run took two people.
+- **Unpaid days are picked on a calendar.** A slip in review shows the month; tap a day and choose Paid, Unpaid: full day, Unpaid: first half or Unpaid: second half. Each day shows its choice and what attendance says. The payroll run links to it from each person's row and saving returns there. It replaces the "LOP days override" number box.
+- **HR (payroll.approve) can correct a slip in review**, as whoever runs payroll can.
+
+### Added
+
+- **A run in review lists everyone it skipped** for want of a salary structure, each with a link to add one.
+- **An employee's admin page has a Payslips card.** With no slip yet it says which month the first one is for and why.
+- **"Fix an earlier month" on a payroll run.** Enter unpaid days and the month they belong to; the pay item is priced at that month's gross ÷ its days × the days. Arrears pays them back, Other deduction takes them. The paid month is not reopened.
+
+One migration: `unpaid_days` on salary slips.
+
 ## [0.75.0] - 2026-12-03
 
 ### Added
