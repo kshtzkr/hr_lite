@@ -1,0 +1,49 @@
+require "rails_helper"
+
+RSpec.describe "Payroll without the detours", type: :request do
+  let(:owner) { user_with_roles(HrLite::Role::SUPER_ADMIN) }
+  let(:employee) { user_with_roles(HrLite::Role::EMPLOYEE, name: "Meera") }
+  let(:profile) { create(:employee_profile, user: employee) }
+  let(:run) { create(:payroll_run, period_month: Date.new(2027, 6, 1)).tap { |r| r.compute!(actor: owner) } }
+
+  around { |example| travel_to(Date.new(2027, 7, 5)) { example.run } }
+
+  before do
+    HrLite::SalaryComponent.seed_defaults!
+    create(:salary_structure, user: profile.user)
+    sign_in owner
+  end
+
+  it "edits unpaid days in the run's own row and keeps the slip's TDS override" do
+    slip = run.salary_slips.first
+    patch "/hr/admin/salary_slips/#{slip.id}", params: { salary_slip: { tds_override: "500" } }
+    get "/hr/admin/payroll_runs/#{run.id}"
+    expect(response.body).to include(%(name="salary_slip[lop_override]"))
+
+    patch "/hr/admin/salary_slips/#{slip.id}", params: { salary_slip: { lop_override: "2" } },
+                                               headers: { "HTTP_REFERER" => "http://www.example.com/hr/admin/payroll_runs/#{run.id}" }
+    expect(response).to redirect_to("/hr/admin/payroll_runs/#{run.id}")
+    expect(slip.reload).to have_attributes(lop_override: 2, tds_override: 500)
+  end
+
+  it "lists whoever the run skipped with the fix, and says on a person's page why there is no slip" do
+    bare = create(:employee_profile, user: user_with_roles(HrLite::Role::EMPLOYEE, name: "Dev"))
+    get "/hr/admin/payroll_runs/#{run.id}"
+    expect(response.body).to include("is not paid: no salary structure for June 2027",
+                                     "/hr/admin/employees/#{bare.id}/salary_structures/new")
+    get "/hr/admin/employees/#{bare.id}"
+    expect(response.body).to include("add a salary structure first")
+    get "/hr/admin/employees/#{profile.id}"
+    expect(response.body).to include("June 2027", "/hr/admin/salary_slips/#{run.salary_slips.first.id}")
+  end
+
+  it "prices unpaid days of an earlier month into this month's pay item" do
+    get "/hr/admin/payroll_runs/#{run.id}"
+    expect(response.body).to include("/hr/admin/payroll_line_items/new?fix=1&amp;month=2027-06")
+    post "/hr/admin/payroll_line_items", params: { days: "2", days_month: "2027-05", payroll_line_item: {
+      user_id: employee.id, component_id: HrLite::SalaryComponent.find_by!(code: "arrears").id, period_month: "2027-06", amount: ""
+    } }
+    # 75,000 gross ÷ 31 days of May × 2
+    expect(HrLite::PayrollLineItem.last).to have_attributes(amount: BigDecimal("4838.71"), note: "2 unpaid days of May 2027")
+  end
+end

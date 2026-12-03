@@ -21,7 +21,8 @@ module HrLite
         end
 
         lop_override = params.dig(:salary_slip, :lop_override).presence
-        tds_override = params.dig(:salary_slip, :tds_override).presence
+        # The run table posts unpaid days alone: a TDS override it never showed stays.
+        tds_override = params[:salary_slip]&.key?(:tds_override) ? params.dig(:salary_slip, :tds_override).presence : slip.tds_override&.to_s
         profile = EmployeeProfile.find_by(user_id: slip.user_id)
         structure = SalaryStructure.effective_for(slip.user, run.period_month)
         if structure.nil?
@@ -56,7 +57,7 @@ module HrLite
                      "lop_override" => lop_override || "cleared", "not_deducted" => skip.join(" ").presence || "none",
                      "tds_override" => tds_override ? "[changed]" : "cleared" }
         )
-        redirect_to admin_salary_slip_path(slip), notice: "Slip recomputed with overrides."
+        redirect_back_or_to admin_salary_slip_path(slip), notice: "Slip recomputed with overrides."
       rescue ArgumentError
         redirect_to admin_salary_slip_path(params[:id]), alert: "Overrides must be numbers."
       end

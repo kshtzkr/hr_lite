@@ -133,18 +133,12 @@ RSpec.describe "Payroll over HTTP", type: :request do
       patch "/hr/admin/salary_slips/#{slip.id}", params: { salary_slip: { lop_override: "0" } }
       expect(slip.reload.payable_days).to eq(30)
 
-      post "/hr/admin/payroll_runs/#{run.id}/approve"
-      expect(run.reload.first_approved_by_id).to eq(leader.id)
-      post "/hr/admin/payroll_runs/#{run.id}/approve"
-      expect(flash[:alert]).to eq("Needs a second, different approver.")
-
-      sign_in admin # HR: the second approver finalizes and publishes
+      # Whoever runs payroll approves and publishes in one step.
       get "/hr/admin/payroll_runs/#{run.id}"
       expect(response.body).to include("Approve and publish")
       post "/hr/admin/payroll_runs/#{run.id}/approve"
       expect(run.reload).to be_published
-      expect(flash[:notice]).to eq("Second approval — run finalized and published.")
-      sign_in leader
+      expect(flash[:notice]).to eq("Approved — run finalized and published.")
 
       get "/hr/admin/payroll_runs/#{run.id}/register.csv"
       expect(response.body).to include("Net pay").and include(profile.employee_code)

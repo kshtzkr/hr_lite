@@ -26,6 +26,11 @@ RSpec.describe "Payroll approval", no_legacy_bridge: true do
     expect(run.reload).to have_attributes(status: "published", finalized_by_id: owner.id, published_by_id: owner.id)
   end
 
+  it "publishes in one step when the approver can run payroll" do
+    run.approve!(actor: owner)
+    expect(run.reload).to have_attributes(status: "published", first_approved_by_id: nil, published_by_id: owner.id)
+  end
+
   it "forgets the first approval when the run is recomputed" do
     run.approve!(actor: hr)
     run.compute!(actor: owner)

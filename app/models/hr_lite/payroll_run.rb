@@ -96,9 +96,12 @@ module HrLite
       unless HrLite.can?(actor, "payroll.approve", scope: :all)
         raise ActiveRecord::RecordInvalid.new(self), "not an approver"
       end
-      return stamp_first_approval!(actor) if first_approved_by_id.nil?
-      if first_approved_by_id == actor.id || [ first_approved_by, actor ].none? { |u| HrLite.can?(u, "payroll.manage", scope: :all) }
-        raise ActiveRecord::RecordInvalid.new(self), "needs a second, different approver"
+      # Whoever can run payroll publishes alone; an approver who cannot needs one who can.
+      unless HrLite.can?(actor, "payroll.manage", scope: :all)
+        return stamp_first_approval!(actor) if first_approved_by_id.nil?
+        if first_approved_by_id == actor.id || !HrLite.can?(first_approved_by, "payroll.manage", scope: :all)
+          raise ActiveRecord::RecordInvalid.new(self), "needs a second, different approver"
+        end
       end
 
       finalize!(actor: actor) && publish!(actor: actor)

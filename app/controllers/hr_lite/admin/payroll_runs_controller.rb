@@ -28,6 +28,7 @@ module HrLite
       def show
         @run = PayrollRun.find(params[:id])
         @slips = @run.salary_slips.includes(:user).sort_by { |slip| HrLite.display_name(slip.user) }
+        @skipped = @run.review? ? EmployeeProfile.active_for(@run.period_month).where.not(user_id: @slips.map(&:user_id)).includes(:user) : []
       end
 
       def destroy
@@ -45,7 +46,7 @@ module HrLite
       end
 
       def approve
-        transition { |run| run.approve!(actor: hr_current_user) && (run.published? ? "Second approval — run finalized and published." : "Approved — one more approver publishes it.") }
+        transition { |run| run.approve!(actor: hr_current_user) && (run.published? ? "Approved — run finalized and published." : "Approved — one more approver publishes it.") }
       end
 
       def unlock
