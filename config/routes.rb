@@ -163,7 +163,9 @@ HrLite::Engine.routes.draw do
       resources :designation_changes, only: %i[new create]
     end
     resources :performance_plans, only: %i[index new create edit update]
-    resources :awards, only: %i[index new create edit update]
+    resources :awards, only: %i[index new create edit update] do
+      collection { post :preview; get :certificate }
+    end
     resources :ca_reviews, only: :index do
       collection { post :verify; post :flag; post :verify_all }
       member { post :resolve }

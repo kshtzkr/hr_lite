@@ -6,8 +6,11 @@ module HrLite
     skip_before_action :hr_authenticate!, only: :shared
     skip_before_action HrLite.config.authenticate_method, only: :shared, raise: false
 
+    # The winner's and HR's: a colleague sees who won on Home, not the certificate.
     def show
       @award = Award.find(params[:id])
+      raise ActiveRecord::RecordNotFound unless @award.user_id == hr_current_user.id || hr_can?("profile.manage", scope: :all)
+
       @print_requested = HrRequest.open_requests.where(user_id: @award.user_id, subject: @award.print_subject).pick(:created_at)
       certificate
     end

@@ -11,13 +11,14 @@ RSpec.describe HrLite::Timeline, no_legacy_bridge: true do
   before do
     travel_to(Date.new(2027, 7, 15))
     HrLite::SalaryComponent.seed_defaults!
+    # Won in May, before she left: an award goes to a current employee.
+    HrLite::Award.create!(user: meera, kind: "month", period_start: Date.new(2027, 5, 9), citation: "Rebooked 12 pax")
     create(:employee_profile, user: meera, date_of_joining: Date.new(2027, 1, 4), date_of_exit: Date.new(2027, 7, 1),
                               probation_until: Date.new(2027, 6, 30))
     HrLite::DesignationChange.create!(user: meera, to_designation: "Senior Executive", effective_date: Date.new(2027, 4, 1))
     HrLite::DesignationChange.create!(user: meera, to_designation: "Lead", effective_date: Date.new(2027, 9, 1)) # not yet
     create(:kudo, giver: colleague, badge: "team_player", message: "Thanks @[Meera](#{meera.id})").register_mentions!
     create(:kudo, giver: meera, message: "Great save @[Dev](#{colleague.id})").register_mentions!
-    HrLite::Award.create!(user: meera, kind: "month", period_start: Date.new(2027, 5, 9), citation: "Rebooked 12 pax")
     create(:leave_request, :approved, user: meera, start_date: Date.new(2027, 6, 1), end_date: Date.new(2027, 6, 1))
     HrLite::PayrollLineItem.create!(user_id: meera.id, period_month: Date.new(2027, 3, 1), amount: 5_000,
                                     component: HrLite::SalaryComponent.find_by!(code: "bonus"))

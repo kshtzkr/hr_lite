@@ -139,10 +139,11 @@ HrLite.configure do |c|
                             phone: "+91 00000 00000", email: "hr@acme.in", website: "acme.in",
                             logo_url: nil, email_logo_url: "https://acme.in/logo.png" } }
 
-  # Salary-slip PDFs: plug your renderer, or add wicked_pdf to the bundle and
-  # the built-in renderer takes over. With neither, PDF export is disabled.
-  c.render_pdf = ->(template:, assigns:, cache_key:) {
-    PdfRenderer.render(template: template, assigns: assigns, cache_key: cache_key)
+  # Salary-slip and certificate PDFs: plug your renderer, or add wicked_pdf to the
+  # bundle and the built-in renderer takes over. With neither, PDF export is disabled.
+  # `options` are wkhtmltopdf's: the certificate is a landscape page with no margins.
+  c.render_pdf = ->(template:, assigns:, cache_key:, options: {}) {
+    PdfRenderer.render(template: template, assigns: assigns, cache_key: cache_key, options: options)
   }
   c.slip_release_day = 10 # employees see a slip from the 10th of the next month; nil (default) = on publish
   # Self-fix: employees correct their own missed punch within 2 days, at most
@@ -373,8 +374,11 @@ bonus and other pay items, loans, expenses, appraisals and performance
 improvement plans show only to the employee and to whoever the matching
 permission reaches (`leave.view`, `payroll.view`, `expense.approve`,
 `appraisal.view`). Super Admin writes PIPs at `/admin/performance_plans`;
-Leadership picks Employee of the Month, Quarter and Year at `/admin/awards`,
-and Home shows the current winners to everyone.
+Leadership gives awards at `/admin/awards`: any name ("Rockstar of the Month"),
+of the month, quarter or year, to one or more people. Preview shows each winner's
+own email and certificate and the notice everyone else gets; Send sends them once.
+Home shows the current winners to everyone, and the citation and certificate only
+to the winner.
 
 ## Hiring
 
@@ -402,6 +406,7 @@ whatever you run). Each is idempotent and sends nothing on a quiet day.
 | Job | Schedule | Purpose |
 |---|---|---|
 | `HrLite::DailyDigestJob` | each morning | Leadership digest: who is out today, pending approvals, flagged punches, missing checkouts |
+| `HrLite::AwardAnnounceJob` | every 10 minutes, no arguments | Sends any award batch whose notifications have not all gone out (its own job never ran, or failed part way). Winners and team are each told once; a no-op when nothing is pending |
 | `HrLite::TeamNoticesJob` | daily, 10am | Emails every current employee who is on leave today and whose birthday it is; each email is skipped when its list is empty |
 | `HrLite::PayrollAutoDraftJob` | monthly, on the 1st | Draft and compute the previous month's payroll from attendance, then notify the approvers (`payroll.approve`) and payroll operators |
 | `HrLite::CaReviewReminderJob` | weekly (it acts only in March) | Tell CA reviewers how many slips and declarations are still unverified before 31 March |

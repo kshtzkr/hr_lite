@@ -68,7 +68,8 @@ module HrLite
 
     def awards
       Award.where(**mine, period_start: @range).map do |award|
-        event(award.period_start, "Award", "#{award.title} — #{award.period_label}", award.citation)
+        # The citation is written to the winner; colleagues see who won.
+        event(award.period_start, "Award", "#{award.title} — #{award.period_label}", (award.citation if visible?("profile.manage")))
       end
     end
 

@@ -1,0 +1,44 @@
+<% content_for(:page_title) { "Preview award" } %>
+<% team_notice = HrLite::Award.team_notice(@awards) %>
+<div class="hrl-page__head">
+  <h1 class="hrl-page__title">Preview: <%= @award.title %> — <%= @award.period_label %></h1>
+  <p class="hrl-page__sub">Nothing is saved or sent until you press Send.</p>
+</div>
+
+<section class="hrl-card">
+  <h2 class="hrl-card__title"><%= pluralize(@awards.size, "winner") %></h2>
+  <p class="hrl-small hrl-muted">Each gets their own email, with the citation and their certificate attached, and a bell.</p>
+  <% @awards.each_with_index do |award, index| %>
+    <% winner_name = hr_display_name(award.user) %>
+    <details class="hrl-preview" <%= "open" if index.zero? || @awards.size <= 2 %>>
+      <summary><%= winner_name %></summary>
+      <div class="hrl-mail__head">
+        <strong><%= award.winner_notice[:title] %></strong>
+        <span class="hrl-small hrl-muted">To <%= award.user.email %> · Attached: <%= award.certificate_filename %></span>
+      </div>
+      <iframe class="hrl-preview__mail" sandbox srcdoc="<%= mail_preview(award.user.email, award.winner_notice) %>" title="Email to <%= winner_name %>"></iframe>
+      <div class="hrl-preview__cert">
+        <iframe sandbox srcdoc="<%= certificate_preview(award) %>" title="Certificate for <%= winner_name %>"></iframe>
+      </div>
+      <a class="hrl-btn" href="<%= certificate_link(award) %>" target="_blank" rel="noopener">Open PDF</a>
+    </details>
+  <% end %>
+</section>
+
+<section class="hrl-card">
+  <h2 class="hrl-card__title">Everyone else (<%= pluralize(@team.size, "person") %>)</h2>
+  <p class="hrl-small hrl-muted">Each gets this email and a bell. No citation, no certificate.</p>
+  <div class="hrl-mail__head"><strong><%= team_notice[:title] %></strong></div>
+  <iframe class="hrl-preview__mail" sandbox srcdoc="<%= mail_preview(nil, team_notice) %>" title="Email to everyone else"></iframe>
+</section>
+
+<section class="hrl-card">
+  <p class="hrl-small hrl-muted">Send saves <%= @awards.one? ? "this award" : "these awards" %> and sends every email above, once.</p>
+  <%# Two forms, not one with a retargeting button: each keeps its own CSRF token. %>
+  <div class="hrl-row">
+    <%= button_to "Send", hr_lite.admin_awards_path, params: { token: @token }, class: "hrl-btn hrl-btn--primary",
+                  form: { data: { turbo: false } } %>
+    <%= button_to "Edit", hr_lite.preview_admin_awards_path, params: { token: @token, edit: 1 }, class: "hrl-btn",
+                  form: { data: { turbo: false } } %>
+  </div>
+</section>

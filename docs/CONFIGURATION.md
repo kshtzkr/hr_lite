@@ -31,8 +31,8 @@ Every `HrLite.configure` key, its default, and when to override it.
 | `crm_search` | `nil` | `->(user, query) { [{ id:, label: }] }` — leads offered when linking a meeting or trip (the host decides who may see which). |
 | `crm_find` | `nil` | `->(id) { { label:, url: } or nil }` — validates a picked lead and links it from the HR timeline. |
 | `require_punch_location` | `false` | `true` = a punch with no GPS fix is refused ("Location is required…") instead of being recorded and flagged. |
-| `render_pdf` | `nil` | `->(template:, assigns:, cache_key:)` returning PDF bytes. Unset: built-in WickedPdf if the gem is present, else PDF is disabled with a flash. |
-| `company` | `{name: "Company"}` | Lambda → `{name:, address:, logo_path:}` for slips/emails/shell brand. Optional `registrations: [["PAN", "…"], ["TAN", "…"]]` prints under the address on the payslip. |
+| `render_pdf` | `nil` | `->(template:, assigns:, cache_key:, options: {})` returning PDF bytes. `options` are wkhtmltopdf's, passed only for a document with its own page (the award certificate: landscape, no margins); merge them over yours. Unset: built-in WickedPdf if the gem is present, else PDF is disabled with a flash. |
+| `company` | `{name: "Company"}` | Lambda → `{name:, address:, logo_path:}` for slips/emails/shell brand. Optional `registrations: [["PAN", "…"], ["TAN", "…"]]` prints under the address on the payslip. Optional `certificate_logo_url:` (a white logo for the certificate's blue band; else the brand name as text) and `certificate_signatory: { name:, title:, signature_url: }` sign the award certificate; data: URIs need no network at render time. The certificate is set in Inter and FreeSerif: install both where wkhtmltopdf runs. |
 | `time_zone` | `Asia/Kolkata` | Wraps every HR request (`Time.use_zone`). |
 | `currency_symbol` | `₹` | Display only. |
 | `on_designation_change` | no-op | `->(user, designation)` fired after every promotion/role change — mirror into your own user model here. Exceptions swallowed. |

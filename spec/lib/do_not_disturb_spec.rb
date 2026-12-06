@@ -19,13 +19,13 @@ RSpec.describe "Do not disturb" do
     HrLite::WorkModeEvent.start!(user_id: asha.id, mode: "busy", source: "employee", ends_at: now + 45.minutes)
     expect(HrLite).to receive(:notify).with(hash_including(user: asha))
     publish
-    expect(ActionMailer::MailDeliveryJob).to have_been_enqueued.at(now + 45.minutes)
+    expect(HrLite::MailDeliveryJob).to have_been_enqueued.at(now + 45.minutes)
   end
 
   it "sends straight away when the person is reachable or on a break" do
     HrLite::WorkModeEvent.start!(user_id: asha.id, mode: "lunch", source: "employee", ends_at: now + 30.minutes)
     publish
-    mails = enqueued_jobs.select { |j| j["job_class"] == "ActionMailer::MailDeliveryJob" }
+    mails = enqueued_jobs.select { |j| j["job_class"] == "HrLite::MailDeliveryJob" }
     expect(mails.size).to eq(1)
     expect(mails.first["scheduled_at"]).to be_nil
   end
