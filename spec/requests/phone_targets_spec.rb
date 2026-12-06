@@ -12,6 +12,11 @@ RSpec.describe "Phone targets and forms", type: :request do
     expect(css[/^\.hrl-tabrow \.hrl-nav__link \{[^}]*\}/]).to include("min-width: var(--hrl-target)")
   end
 
+  it "keeps iOS date and time pickers inside their card" do
+    css = HrLite::Engine.root.join("app/assets/stylesheets/hr_lite/hr_lite.css").read
+    expect(css).to include(':is(.hrl-input, .hrl-field input):is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) { appearance: none; }')
+  end
+
   it "wraps the More sheet's hint, makes a check row and an arrow full targets, and heads number columns" do
     css = HrLite::Engine.root.join("app/assets/stylesheets/hr_lite/hr_lite.css").read
     expect(css[/^\.hrl-nav__hint \{[^}]*\}/]).not_to include("nowrap")

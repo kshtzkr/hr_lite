@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.77.1] - 2026-12-07
+
+### Fixed
+- Date, time, month and date-time fields stay inside their card on iOS Safari. iOS forces `box-sizing: content-box` on its native pickers, so `width: 100%` plus padding and border ran 24px past the card on every form (leave, regularization, comp-off, awards, payroll). They now set `appearance: none`. The iOS picker still opens, and Chrome draws them as before.
+
 ## [0.77.0] - 2026-12-06
 
 ### Added
