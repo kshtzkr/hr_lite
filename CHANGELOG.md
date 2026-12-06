@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.77.0] - 2026-12-06
+
+### Added
+- Awards take any name, up to 40 characters: "Rockstar of the Month", "Superstar of the Quarter". Existing awards are "Employee".
+- A period can have several winners, picked together. A person still holds one award per kind and period: the unique index is now `[user_id, kind, period_start]`, replacing `[kind, period_start]`.
+- Preview before Send. It shows each winner's own email, attachment name and certificate (sandboxed frames, plus Open PDF for the real file) and the notice everyone else gets, with how many people get it. Nothing is saved or queued until Send.
+- Send happens once per preview. The preview is sealed (encrypted, signed, valid for an hour, bound to the HR user who made it) and Send claims its token in the new `hr_lite_award_batches` table. A replay or a second click creates and sends nothing.
+- `HrLite::AwardAnnounceJob` sends a batch's notifications from its outbox row: the winners first, then the team, each step stamped. Run it every 10 minutes with no arguments as the sweep for a batch whose own job never ran.
+- The certificate is the escapes.asia Best Employee design: a borderless landscape A4 with the award's name on the seal and in the title, the period, the issue date (the award's; today on a preview), and the company's logo and signatory from `company[:certificate_logo_url]` and `company[:certificate_signatory]`. Long names and titles shrink to stay on one line; a long award name takes two smaller lines on the seal.
+- `HrLite::MailDeliveryJob`: HR emails retry SMTP and network timeouts (5 attempts) instead of failing.
+
+### Changed
+- One team notice per Send names every winner and goes to everyone except the winners. It links to Home.
+- `award.won` and `award.team_notice` go out from the batch, never from a model callback. Changing the winner on edit still tells the new winner and the team. Editing the name, citation or period notifies nobody.
+- Certificates open for the winner and for HR (`profile.manage` at `all`). A colleague gets a 404. The shared LinkedIn link is unchanged. Home and the timeline show the citation only to the winner, and on the timeline also to whoever `profile.manage` reaches.
+- The certificate cache key is `hr_lite_award_v2`. A preview certificate has no cache key, so it is drawn by the built-in WickedPdf when the gem is loaded, with the same page options, not by a host `render_pdf` that caches by key.
+- `render_pdf` hooks are passed `options:` (wkhtmltopdf's) when a document sets its own page. Slips pass none, so a slip-only hook is called as before.
+- A `multiple` select with `data-hrl-filter` keeps every picked option while filtering, and a click toggles one option without Ctrl/⌘.
+- Award screens and the Home card are titled "Awards".
+
+### Upgrading
+- Run the migrations, then schedule `HrLite::AwardAnnounceJob` every 10 minutes.
+- Let your `render_pdf` hook take `options: {}` and merge them over its own wkhtmltopdf options. A hook without it raises on certificates, and winners are emailed without one.
+- Install Inter and FreeSerif where wkhtmltopdf runs (Debian: `fonts-freefont-ttf`, and Inter's static TTFs in a fontconfig directory). Without them wkhtmltopdf substitutes whatever it finds (Helvetica on macOS) and the lines drift off the design.
+- Set `certificate_logo_url` and `certificate_signatory` in `company`.
+- If `email_opt_out` lets people mute `award.won`, switch that to `award.team_notice`: the winner's own email carries their certificate.
+
 ## [0.76.1] - 2026-12-03
 
 ### Fixed

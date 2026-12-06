@@ -700,6 +700,18 @@ a.hrl-tree__name { display: inline-flex; align-items: center; min-height: var(--
 .hrl-steps .is-now .hrl-steps__dot { background: var(--hrl-accent); border-color: var(--hrl-accent); color: var(--hrl-accent-ink); }
 .hrl-steps .is-now { font-weight: 700; color: var(--hrl-accent); }
 .hrl-mail__head { display: grid; gap: var(--hrl-s-2); padding-bottom: var(--hrl-s-3); margin-bottom: var(--hrl-s-3); border-bottom: 1px solid var(--hrl-line); overflow-wrap: anywhere; }
+/* Award preview: each winner's real email and certificate, in sandboxed frames. */
+.hrl-preview { border: 1px solid var(--hrl-line); border-radius: var(--hrl-radius-sm); padding: 0 var(--hrl-s-3); }
+.hrl-preview + .hrl-preview { margin-top: var(--hrl-gap-target); }
+.hrl-preview[open] { padding-bottom: var(--hrl-s-3); }
+.hrl-preview > summary { min-height: var(--hrl-target); padding-block: var(--hrl-s-3); cursor: pointer; font-weight: 600; overflow-wrap: anywhere; } /* keeps the native open/closed marker */
+.hrl-preview__mail { display: block; width: 100%; height: 26rem; border: 1px solid var(--hrl-line); border-radius: var(--hrl-radius-sm); background: var(--hrl-card); }
+/* The certificate is a landscape A4 page (1123 x 794 px), shown whole at the largest scale its column fits. */
+.hrl-preview__cert { --hrl-cert: .2; box-sizing: content-box; width: calc(1123px * var(--hrl-cert)); height: calc(794px * var(--hrl-cert)); overflow: hidden; margin: var(--hrl-s-3) 0; border: 1px solid var(--hrl-line); }
+.hrl-preview__cert iframe { display: block; width: 1123px; height: 794px; border: 0; background: var(--hrl-card); transform: scale(var(--hrl-cert)); transform-origin: 0 0; }
+@media (min-width: 360px) { .hrl-preview__cert { --hrl-cert: .24; } }
+@media (min-width: 481px) { .hrl-preview__cert { --hrl-cert: .34; } }
+@media (min-width: 1024px) { .hrl-preview__cert { --hrl-cert: .6; } }
 /* The candidate reply page: no staff shell, one readable column. */
 .hrl-public { max-width: 40rem; margin: 0 auto; padding: var(--hrl-s-6) var(--hrl-gutter) calc(var(--hrl-s-10) + env(safe-area-inset-bottom)); }
 .hrl-hiring-signature { margin-top: var(--hrl-s-3); padding-top: var(--hrl-s-3); border-top: 1px dashed var(--hrl-line); font-size: var(--hrl-t-small); overflow-wrap: anywhere; }

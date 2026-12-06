@@ -32,7 +32,7 @@ HrLite.configure do |c|
 
   # Salary-slip PDFs: plug your renderer, or add `gem "wicked_pdf"` +
   # wkhtmltopdf and the built-in renderer takes over (optional).
-  # c.render_pdf = ->(template:, assigns:, cache_key:) { ... }
+  # c.render_pdf = ->(template:, assigns:, cache_key:, options: {}) { ... } # options: wkhtmltopdf's
 
   # Mirror promotions into your own user model (optional).
   # c.on_designation_change = ->(user, designation) { user.update!(designation: designation) }

@@ -1,9 +1,18 @@
+<% employees = HrLite.active_employees.map { |u| [ hr_display_name(u), u.id ] } %>
 <section class="hrl-card">
-  <%= form_with model: award, url: url, method: method, scope: :award, local: true do |f| %>
+  <%= form_with model: award, url: url, method: method, scope: :award, local: true, data: { turbo: false } do |f| %>
     <%= render "hr_lite/shared/form_errors", record: award %>
     <div class="hrl-field">
-      <%= f.label :kind, "Award" %>
-      <%= f.select :kind, HrLite::Award::KINDS.map { |k| [ "Employee of the #{k}", k ] } %>
+      <%= f.label :name, "Award name" %>
+      <%= f.text_field :name, maxlength: 40, required: true, autocomplete: "off", list: "hrl-award-names" %>
+      <datalist id="hrl-award-names">
+        <% HrLite::Award.distinct.order(:name).pluck(:name).each do |name| %><option value="<%= name %>"></option><% end %>
+      </datalist>
+      <p class="hrl-hint">Employee, Rockstar, Superstar… The certificate reads “Rockstar of the Month”.</p>
+    </div>
+    <div class="hrl-field">
+      <%= f.label :kind, "Period" %>
+      <%= f.select :kind, HrLite::Award::KINDS.map { |k| [ k.capitalize, k ] } %>
     </div>
     <div class="hrl-field">
       <%= f.label :period_start, "Any day in the period" %>
@@ -11,13 +20,24 @@
       <p class="hrl-hint">Saved as the start of that month, quarter or year.</p>
     </div>
     <div class="hrl-field">
-      <%= f.label :user_id, "Winner" %>
-      <%= f.select :user_id, options_for_select(HrLite.active_employees.map { |u| [ hr_display_name(u), u.id ] }, award.user_id),
-                   { include_blank: "Choose…" }, data: { hrl_filter: "Type a name to filter" } %>
+      <% if award.new_record? %>
+        <%= label_tag "award_user_ids", "Winners" %>
+        <%= select_tag "award[user_ids]", options_for_select(employees, @user_ids), multiple: true, size: 8,
+                       data: { hrl_filter: "Type a name to filter" } %>
+        <p class="hrl-hint">Pick one or more. Each gets their own email and certificate.</p>
+      <% else %>
+        <%= f.label :user_id, "Winner" %>
+        <%= f.select :user_id, options_for_select(employees, award.user_id), { include_blank: "Choose…" },
+                     data: { hrl_filter: "Type a name to filter" } %>
+      <% end %>
     </div>
-    <div class="hrl-field"><%= f.label :citation, "Why they won" %><%= f.text_area :citation, rows: 3 %></div>
+    <div class="hrl-field">
+      <%= f.label :citation, "Why they won" %>
+      <%= f.text_area :citation, rows: 3 %>
+      <p class="hrl-hint">Only the winners see this, in their email.</p>
+    </div>
     <div class="hrl-form-actions">
-      <%= f.submit "Save", class: "hrl-btn hrl-btn--primary" %>
+      <%= f.submit award.new_record? ? "Preview" : "Save", class: "hrl-btn hrl-btn--primary" %>
       <a class="hrl-btn" href="<%= hr_lite.admin_awards_path %>">Cancel</a>
     </div>
   <% end %>

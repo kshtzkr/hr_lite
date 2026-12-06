@@ -78,6 +78,23 @@ RSpec.describe "Admin decision forms carry a usable CSRF token", type: :request 
     end
   end
 
+  describe "awards" do
+    it "previews, edits and sends with the tokens each form actually rendered" do
+      get "/hr/admin/awards/new"
+      post "/hr/admin/awards/preview", params: { authenticity_token: token_for("/hr/admin/awards/preview"), award: {
+        name: "Rockstar", kind: "month", period_start: Date.current, user_ids: [ employee.id ], citation: "Shipped it"
+      } }
+      expect(response).to have_http_status(:ok)
+      sealed = Nokogiri::HTML(response.body).at_css("input[name='token']")["value"]
+      send_token, edit_token = token_for("/hr/admin/awards"), token_for("/hr/admin/awards/preview")
+
+      post "/hr/admin/awards/preview", params: { authenticity_token: edit_token, token: sealed, edit: "1" }
+      expect(response).to have_http_status(:ok)
+      expect { post "/hr/admin/awards", params: { authenticity_token: send_token, token: sealed } }.to change(HrLite::Award, :count).by(1)
+      expect(response).to have_http_status(:found)
+    end
+  end
+
   # The structural guard: `formaction` retargets a form without re-minting its
   # token, so it can never be right on a POST form in this engine.
   it "has no view retargeting a form with formaction" do
