@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.77.2] - 2026-12-23
+
 ### Security
 - Nobody but an admin (`role.manage` at `all`, by default only Super Admin) can set their own salary structure, override their own salary slip, or add or remove their own one-off payroll items. HR and Finance get a 404.
 
