@@ -34,6 +34,70 @@ RSpec.describe "Security audit 2", type: :request do
     expect(response).to have_http_status(:ok)
   end
 
+  describe "your own pay" do
+    let(:finance) { user_with_roles(HrLite::Role::FINANCE, name: "Farah") }
+    let(:bonus) { HrLite::SalaryComponent.find_by!(code: "bonus") }
+
+    around { |example| travel_to(Date.new(2027, 7, 5)) { example.run } }
+
+    before { HrLite::SalaryComponent.seed_defaults! }
+
+    def override_slip_of(user, as:)
+      create(:employee_profile, user: user)
+      create(:salary_structure, user: user)
+      run = HrLite::PayrollRun.first || create(:payroll_run, period_month: Date.new(2027, 6, 1))
+      run.compute!(actor: boss)
+      slip = run.salary_slips.find_by!(user_id: user.id)
+      sign_in as
+      patch "/hr/admin/salary_slips/#{slip.id}", params: { salary_slip: { lop_override: "0" } }
+      slip.reload.lop_override
+    end
+
+    def add_bonus(user, as:)
+      sign_in as
+      post "/hr/admin/payroll_line_items", params: { payroll_line_item: {
+        user_id: user.id, component_id: bonus.id, period_month: "2027-06", amount: "5000"
+      } }
+      HrLite::PayrollLineItem.where(user_id: user.id).count
+    end
+
+    it "404s HR and Finance overriding their own slip" do
+      expect(override_slip_of(hr, as: hr)).to be_nil
+      expect(response).to have_http_status(:not_found)
+      expect(override_slip_of(finance, as: finance)).to be_nil
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "404s Finance on its own salary structure" do
+      own = create(:employee_profile, user: finance)
+      sign_in finance
+      get "/hr/admin/employees/#{own.id}/salary_structures/new"
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "404s Finance adding a one-off item for itself" do
+      expect(add_bonus(finance, as: finance)).to eq(0)
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "404s Finance removing its own one-off item" do
+      item = HrLite::PayrollLineItem.create!(user_id: finance.id, component: bonus, period_month: Date.new(2027, 6, 1), amount: 5000, created_by_id: boss.id)
+      sign_in finance
+      delete "/hr/admin/payroll_line_items/#{item.id}"
+      expect(response).to have_http_status(:not_found)
+      expect(HrLite::PayrollLineItem.exists?(item.id)).to be(true)
+    end
+
+    it "still lets Super Admin change their own, and Finance someone else's" do
+      expect(override_slip_of(boss, as: boss)).to eq(0)
+      expect(override_slip_of(employee, as: finance)).to eq(0)
+      expect(add_bonus(boss, as: boss)).to eq(1)
+      expect(add_bonus(employee, as: finance)).to eq(1)
+      delete "/hr/admin/payroll_line_items/#{HrLite::PayrollLineItem.find_by!(user_id: employee.id).id}"
+      expect(HrLite::PayrollLineItem.exists?(user_id: employee.id)).to be(false)
+    end
+  end
+
   it "audits a change to a role's grants, and only a change (SE-4)" do
     role = HrLite::Role.create!(name: "Auditors")
     role.replace_grants!("audit.view" => "all")
