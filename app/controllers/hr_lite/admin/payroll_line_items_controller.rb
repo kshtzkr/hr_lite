@@ -39,6 +39,7 @@ module HrLite
 
       def destroy
         item = PayrollLineItem.find(params[:id])
+        refuse_own_pay!(item.user_id)
         removed = item.destroy
         redirect_to admin_payroll_line_items_path(month: item.period_month.strftime("%Y-%m")), status: :see_other,
                     **(removed ? { notice: "Removed." } : { alert: "That month has already been paid — it can't change now." })
