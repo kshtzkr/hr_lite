@@ -56,6 +56,11 @@ RSpec.describe "Security audit 2", type: :request do
       expect(slip.reload.lop_override).to be_nil
     end
 
+    it "404s its own salary structure" do
+      get "/hr/admin/employees/#{HrLite::EmployeeProfile.find_by!(user_id: finance.id).id}/salary_structures/new"
+      expect(response).to have_http_status(:not_found)
+    end
+
     it "404s a one-off item for itself" do
       expect {
         post "/hr/admin/payroll_line_items", params: { payroll_line_item: {

@@ -41,7 +41,7 @@ module HrLite
       # Nobody but Super Admin sets their own pay (the owner has nobody above them).
       def set_profile
         @profile = EmployeeProfile.find(params[:employee_id])
-        raise ActiveRecord::RecordNotFound if @profile.user_id == hr_current_user.id && !hr_superadmin?
+        refuse_own_pay!(@profile.user_id)
       end
 
       def structure_params
