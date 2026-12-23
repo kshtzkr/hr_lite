@@ -20,6 +20,11 @@ module HrLite
       def require_money_access!
         hr_require_permission!("payroll.manage", scope: :all)
       end
+
+      # role.manage, not hr_superadmin?: that is payroll.manage, which Finance holds too.
+      def refuse_own_pay!(user_id)
+        raise ActiveRecord::RecordNotFound if user_id == hr_current_user.id && !hr_can?("role.manage", scope: :all)
+      end
     end
   end
 end

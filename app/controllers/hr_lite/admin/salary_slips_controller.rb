@@ -20,6 +20,7 @@ module HrLite
       # immediately with the overrides applied.
       def update
         slip = SalarySlip.includes(:payroll_run).find(params[:id])
+        refuse_own_pay!(slip.user_id)
         run = slip.payroll_run
         unless run.review?
           return redirect_to admin_salary_slip_path(slip),

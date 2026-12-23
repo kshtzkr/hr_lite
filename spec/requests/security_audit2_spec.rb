@@ -34,6 +34,38 @@ RSpec.describe "Security audit 2", type: :request do
     expect(response).to have_http_status(:ok)
   end
 
+  describe "Finance and its own pay" do
+    let(:finance) { user_with_roles(HrLite::Role::FINANCE, name: "Farah") }
+
+    around { |example| travel_to(Date.new(2027, 7, 5)) { example.run } }
+
+    before do
+      HrLite::SalaryComponent.seed_defaults!
+      create(:employee_profile, user: finance)
+      create(:salary_structure, user: finance)
+      sign_in finance
+    end
+
+    it "404s an override on its own slip" do
+      run = create(:payroll_run, period_month: Date.new(2027, 6, 1))
+      run.compute!(actor: boss)
+      slip = run.salary_slips.find_by!(user_id: finance.id)
+
+      patch "/hr/admin/salary_slips/#{slip.id}", params: { salary_slip: { lop_override: "0" } }
+      expect(response).to have_http_status(:not_found)
+      expect(slip.reload.lop_override).to be_nil
+    end
+
+    it "404s a one-off item for itself" do
+      expect {
+        post "/hr/admin/payroll_line_items", params: { payroll_line_item: {
+          user_id: finance.id, component_id: HrLite::SalaryComponent.find_by!(code: "bonus").id, period_month: "2027-06", amount: "5000"
+        } }
+      }.not_to change(HrLite::PayrollLineItem, :count)
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   it "audits a change to a role's grants, and only a change (SE-4)" do
     role = HrLite::Role.create!(name: "Auditors")
     role.replace_grants!("audit.view" => "all")

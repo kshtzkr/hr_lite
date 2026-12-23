@@ -21,6 +21,7 @@ module HrLite
           # Same list the form offers: loan repayments come from the loan itself.
           component: addable_components.find_by(id: params.dig(:payroll_line_item, :component_id))
         ))
+        refuse_own_pay!(@item.user_id)
         # Days of an earlier month, paid back or deducted: that month's gross ÷ its days × the days.
         if (days = params[:days].presence) && @item.user
           month = parse_month_param(params[:days_month])
