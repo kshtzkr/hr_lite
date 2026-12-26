@@ -166,6 +166,24 @@ RSpec.describe HrLite::AttendancePuncher do
     expect(punch(:check_in)).to be_ok
   end
 
+  # The same race, lost one step earlier: the other request's row is committed
+  # before this one's uniqueness validation runs, so create! raises RecordInvalid.
+  it "answers 'already checked in' when it loses the create race at the uniqueness validation" do
+    create(:attendance_record, user: user, date: Date.current, check_in_at: 1.minute.ago)
+    allow(HrLite::AttendanceRecord).to receive(:find_or_create_by!).and_raise(ActiveRecord::RecordInvalid.new(HrLite::AttendanceRecord.new))
+
+    result = punch(:check_in)
+
+    expect(result.error).to start_with("Already checked in at")
+    expect(HrLite::AttendancePunch.where(user_id: user.id)).to be_empty
+  end
+
+  it "still raises when today's record is invalid for another reason" do
+    allow(HrLite::AttendanceRecord).to receive(:find_or_create_by!).and_raise(ActiveRecord::RecordInvalid.new(HrLite::AttendanceRecord.new))
+
+    expect { punch(:check_in) }.to raise_error(ActiveRecord::RecordInvalid)
+  end
+
   describe "config.require_punch_location" do
     before { HrLite.config.require_punch_location = true }
 

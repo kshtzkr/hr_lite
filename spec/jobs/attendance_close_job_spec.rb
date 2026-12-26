@@ -117,4 +117,29 @@ RSpec.describe HrLite::AttendanceCloseJob do
     expect { HrLite.config.work_hours = { day: 0, probation_day: 9, week: 40 } }.to raise_error(ArgumentError)
     expect { HrLite.config.work_hours = nil }.not_to raise_error
   end
+
+  describe "when one person's day cannot be closed" do
+    let!(:broken) { open_punch(user: create(:user, name: "Aarav")) }
+    let!(:fine) { open_punch(user: create(:user, name: "Zoya")) }
+
+    it "records that failure and still closes everybody after them" do
+      # A check-in stored after the day's end makes the automatic check-out invalid for Aarav only.
+      broken.update_columns(check_in_at: tuesday.end_of_day + 2.hours)
+
+      expect { described_class.perform_now }.not_to raise_error
+
+      expect(fine.reload).to have_attributes(status: "half_day", regularization_note: HrLite::AttendanceRecord::AUTO_CHECKOUT_NOTE)
+      expect(broken.reload.check_out_at).to be_nil
+      failure = HrLite::AuditLog.find_by!(action: "failure.attendance.close")
+      expect(failure).to have_attributes(subject_type: broken.user.class.name, subject_id: broken.user_id)
+      expect(failure.audited_changes["message"]).to include("must be after check-in")
+    end
+
+    it "leaves a dropped connection to the job's own retry, recording nothing" do
+      allow(HrLite::Notifications).to receive(:publish).and_raise(ActiveRecord::ConnectionNotEstablished)
+
+      expect { described_class.perform_now }.to have_enqueued_job(described_class)
+      expect(HrLite::AuditLog.where("action LIKE 'failure.%'")).to be_empty
+    end
+  end
 end
