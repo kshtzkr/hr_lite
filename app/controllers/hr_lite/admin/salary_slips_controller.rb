@@ -68,6 +68,7 @@ module HrLite
           lop_override: lop, tds_override: tds, skip: skip
         )
         slip.update!(attributes.merge(unpaid_days: unpaid))
+        run.update!(first_approved_by_id: nil, first_approved_at: nil) # new numbers: the approval was of the old ones
 
         AuditLog.record!(
           action: "override", subject: slip, actor: hr_current_user,

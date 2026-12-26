@@ -6,6 +6,7 @@ module HrLite
 
       def accept
         resignation = Resignation.find(params[:id])
+        raise ActiveRecord::RecordNotFound if resignation.user_id == hr_current_user.id && !hr_can?("role.manage", scope: :all)
         resignation.accept!(
           actor: hr_current_user,
           # `.to_date` on a raw param raises Date::Error and 500s; the

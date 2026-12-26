@@ -8,6 +8,8 @@ RSpec.describe "Query counts that do not grow per row", type: :request do
   def queries
     count = 0
     counter = ->(*, payload) { count += 1 unless payload[:name] == "SCHEMA" || payload[:cached] }
+    # rspec-rails 8.1.1+ keeps the query cache on for the whole example, so an earlier request would hide this one's queries.
+    ActiveRecord::Base.connection.clear_query_cache
     ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { yield }
     count
   end

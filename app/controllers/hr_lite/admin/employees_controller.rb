@@ -88,6 +88,7 @@ module HrLite
       # access via the host hook. Audited via the profile update.
       def offboard
         @profile = others_profile
+        raise ActiveRecord::RecordNotFound if HrLite.outranked?(hr_current_user, @profile.user_id) # only an admin offboards an admin
         # `.to_date` on a raw param raises Date::Error and 500s; the
         # controller's own parser exists for exactly this.
         exit_date = params[:date_of_exit].present? ? parse_date_param(params[:date_of_exit]) : Date.current
@@ -117,7 +118,7 @@ module HrLite
       private
 
       # Nobody but Super Admin edits or offboards their own record here (auto-approve would publish it).
-      def others_profile = EmployeeProfile.find(params[:id]).tap { |p| raise ActiveRecord::RecordNotFound if p.user_id == hr_current_user.id && !hr_superadmin? }
+      def others_profile = EmployeeProfile.find(params[:id]).tap { |p| raise ActiveRecord::RecordNotFound if p.user_id == hr_current_user.id && !hr_can?("role.manage", scope: :all) }
 
       def profile_params
         params.require(:employee_profile).permit(

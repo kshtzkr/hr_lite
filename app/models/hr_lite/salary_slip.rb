@@ -20,6 +20,7 @@ module HrLite
     validates :period_month, presence: true, uniqueness: { scope: :user_id }
     validates :user_id, uniqueness: { scope: :payroll_run_id }
     before_save :ensure_run_editable
+    before_destroy :ensure_run_editable
 
     scope :published, -> { joins(:payroll_run).where(hr_lite_payroll_runs: { status: "published" }) }
     # What an employee may open: published, and with config.slip_release_day

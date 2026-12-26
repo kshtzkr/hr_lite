@@ -21,7 +21,8 @@ module HrLite
     validate :period_is_first_of_month
     # Create-only: an existing run must stay transitionable forever.
     validate :period_is_a_closed_month, on: :create
-    before_destroy :draft_only_destroy
+    # prepend: `dependent: :destroy` above would otherwise delete the slips before this refuses.
+    before_destroy :draft_only_destroy, prepend: true
 
     scope :recent_first, -> { order(period_month: :desc) }
 
@@ -38,12 +39,13 @@ module HrLite
     # `processing` is allowed back in so a run stranded there by a killed
     # process (deploy roll, timeout) can be recomputed instead of blocking
     # that month forever.
-    def compute!(actor:, from: status)
-      raise_unless %w[draft review processing]
-      previous = from
+    def compute!(actor:, from: nil)
+      previous = transaction do
+        raise_unless %w[draft review processing]
+        (from || status).tap { update!(status: "processing") }
+      end
 
       begin
-        update!(status: "processing")
         PayrollRunProcessor.call(self)
         transaction do
           # New numbers: an approval of the old ones no longer counts.
@@ -64,17 +66,19 @@ module HrLite
 
     # ~1.2k queries at 54 people: the request only flips the run to processing.
     def compute_later!(actor:)
-      raise_unless %w[draft review processing]
-      from = status
-      update!(status: "processing")
+      from = transaction do
+        raise_unless %w[draft review processing]
+        status.tap { update!(status: "processing") }
+      end
       PayrollComputeJob.perform_later(self, from, actor)
     end
 
     def finalize!(actor:)
-      raise_unless %w[review]
-      raise ActiveRecord::RecordInvalid.new(self), "no slips" if salary_slips.none?
-
       transaction do
+        raise_unless %w[review]
+        raise ActiveRecord::RecordInvalid.new(self), "no slips" if salary_slips.none?
+        raise_if_changed_after_compute
+
         update!(status: "finalized", finalized_at: Time.current, finalized_by_id: actor&.id)
         # Finalizing freezes every slip in the run. Who did it, to how many
         # people, is the row an investigation starts from.
@@ -96,6 +100,7 @@ module HrLite
       unless HrLite.can?(actor, "payroll.approve", scope: :all)
         raise ActiveRecord::RecordInvalid.new(self), "not an approver"
       end
+      raise_if_changed_after_compute # before the first approval too: it would be of numbers a recompute replaces
       # Whoever can run payroll publishes alone; an approver who cannot needs one who can.
       unless HrLite.can?(actor, "payroll.manage", scope: :all)
         return stamp_first_approval!(actor) if first_approved_by_id.nil?
@@ -121,8 +126,8 @@ module HrLite
     end
 
     def unlock!(actor:)
-      raise_unless %w[finalized]
       transaction do
+        raise_unless %w[finalized]
         update!(status: "review")
         # The slips are editable again, so the repayments booked at finalize
         # have to come back off the loans — otherwise unlocking and
@@ -136,8 +141,8 @@ module HrLite
     end
 
     def publish!(actor:)
-      raise_unless %w[finalized]
       transaction do
+        raise_unless %w[finalized]
         update!(status: "published", published_at: Time.current, published_by_id: actor&.id)
         audit!("payroll.published", actor, "slips" => salary_slips.count)
         # The claims these slips carry are paid now.
@@ -245,7 +250,17 @@ module HrLite
       salary_slips.sum(BigDecimal(0)) { |slip| slip.public_send(attribute) || BigDecimal(0) }
     end
 
+    # The slips no longer match their inputs: publishing would mark a claim paid that no slip carries.
+    def raise_if_changed_after_compute
+      return if warnings.grep(/after compute/).none?
+
+      raise ActiveRecord::RecordInvalid.new(self), "recompute first — something changed after compute"
+    end
+
+    # Read again under the row lock: a request that loaded the run earlier
+    # must not act on a status that has since moved.
     def raise_unless(allowed)
+      lock!
       raise ActiveRecord::RecordInvalid.new(self), "invalid transition" unless allowed.include?(status)
     end
 

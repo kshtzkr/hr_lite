@@ -15,6 +15,7 @@ module HrLite
 
       def create
         @loan = Loan.new(loan_params.merge(approved_by_id: hr_current_user.id))
+        refuse_own_pay!(@loan.user_id)
         if @loan.save
           redirect_to admin_loans_path,
                       notice: "Loan recorded for #{HrLite.display_name(@loan.user)} — " \
@@ -33,12 +34,14 @@ module HrLite
       # is derived from.
       def close
         loan = Loan.find(params[:id])
+        refuse_own_pay!(loan.user_id)
         loan.update!(status: "closed")
         redirect_to admin_loans_path, notice: "Closed — no further deductions."
       end
 
       def cancel
         loan = Loan.find(params[:id])
+        refuse_own_pay!(loan.user_id)
         if loan.loan_repayments.exists?
           return redirect_to admin_loan_path(loan),
                              alert: "Instalments have already been deducted. Close it instead — " \

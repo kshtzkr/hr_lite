@@ -26,6 +26,7 @@ module HrLite
 
       def set_profile
         @profile = EmployeeProfile.find(params[:employee_id])
+        refuse_own_pay!(@profile.user_id)
       end
 
       def change_params
