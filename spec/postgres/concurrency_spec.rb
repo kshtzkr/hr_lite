@@ -12,7 +12,8 @@ RSpec.describe "Two requests at once", :postgres, no_legacy_bridge: true do
   before { HrLite.config.notify = ->(**) { } }
   after { wipe! }
 
-  # Everything but what the migrations seed.
+  # Everything but the migrations' seeds that specs read: roles, their grants and the
+  # hiring template. Their 14 audit rows go too; run ids restart, so old rows would be miscounted.
   def wipe!
     @owner = nil
     HrLite::Current.reset
