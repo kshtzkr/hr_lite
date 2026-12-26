@@ -90,7 +90,9 @@ admin review screen — "why is my TDS X" answers itself.
 - Recomputing in review preserves `lop_override` / `tds_override`.
 - Finalize locks every slip (model-level guard, not UI).
 - A run that changed after compute (its warning says "after compute") cannot be
-  approved until it is recomputed.
+  approved until it is recomputed. Approve finds out by computing again in a
+  savepoint and comparing the payslips, so an input that flags nothing (an HR
+  attendance fix, a salary revision, a holiday) is caught too.
 - Unlock (finalized → review) exists for pre-publish corrections.
 - Publish is terminal: slips become employee-visible, everyone is notified.
   Post-publish corrections are a future supplementary-run feature — today the

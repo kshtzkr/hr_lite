@@ -53,6 +53,52 @@ RSpec.describe "Payroll integrity", no_legacy_bridge: true do
     end
   end
 
+  describe "an input that changed after compute and flagged nothing" do
+    def revise_salary = create(:salary_structure, user: employee, effective_from: june, basic: 60_000, hra: 30_000, special_allowance: 20_000)
+
+    it "refuses approval after HR fixes a day's attendance, names it on the run, and approves once recomputed" do
+      run = computed_run
+      day = Date.new(2027, 6, 14)
+      HrLite::AttendanceRecord.create!(user_id: employee.id, date: day, check_in_at: day.in_time_zone.change(hour: 9),
+                                       check_out_at: day.in_time_zone.change(hour: 18))
+
+      expect { run.approve!(actor: owner) }.to raise_error(ActiveRecord::RecordInvalid, /recompute/)
+      expect(run.reload).to have_attributes(status: "review", warnings: include(/changed after compute/))
+
+      run.compute!(actor: owner)
+      run.approve!(actor: owner)
+      expect(run.reload).to be_published
+    end
+
+    it "refuses a first approval after a salary revision" do
+      run = computed_run
+      revise_salary
+
+      expect { run.approve!(actor: hr) }.to raise_error(ActiveRecord::RecordInvalid, /recompute/)
+      expect(run.reload.first_approved_by_id).to be_nil
+    end
+
+    it "is not auto-approved, and the run says why" do
+      run = computed_run
+      run.update!(warnings: []) # clean: the shipped card can be a year behind this spec's clock
+      revise_salary
+
+      expect(run.auto_approve!).to be(false)
+      expect(run.reload).to have_attributes(status: "review", auto_approved_at: nil)
+      expect(run.blocking_warnings).to include(/changed after compute/)
+    end
+
+    it "leaves an untouched run's payslips exactly as computed" do
+      run = computed_run
+      computed = run.salary_slips.pluck(:id, :computed_at, :updated_at)
+
+      run.approve!(actor: owner)
+
+      expect(run.reload).to be_published
+      expect(run.salary_slips.pluck(:id, :computed_at, :updated_at)).to eq(computed)
+    end
+  end
+
   describe "a request that read the run before it was published" do
     let(:run) { computed_run }
     let(:stale) { HrLite::PayrollRun.find(run.id) }

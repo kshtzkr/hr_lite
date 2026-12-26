@@ -74,10 +74,11 @@ module HrLite
     end
 
     def finalize!(actor:)
+      raise_unless %w[review]
+      raise_if_changed_after_compute # before the transaction, so the warning it writes outlives the refusal
       transaction do
         raise_unless %w[review]
         raise ActiveRecord::RecordInvalid.new(self), "no slips" if salary_slips.none?
-        raise_if_changed_after_compute
 
         update!(status: "finalized", finalized_at: Time.current, finalized_by_id: actor&.id)
         # Finalizing freezes every slip in the run. Who did it, to how many
@@ -100,10 +101,12 @@ module HrLite
       unless HrLite.can?(actor, "payroll.approve", scope: :all)
         raise ActiveRecord::RecordInvalid.new(self), "not an approver"
       end
-      raise_if_changed_after_compute # before the first approval too: it would be of numbers a recompute replaces
       # Whoever can run payroll publishes alone; an approver who cannot needs one who can.
       unless HrLite.can?(actor, "payroll.manage", scope: :all)
-        return stamp_first_approval!(actor) if first_approved_by_id.nil?
+        if first_approved_by_id.nil?
+          raise_if_changed_after_compute # a first approval would be of numbers a recompute replaces
+          return stamp_first_approval!(actor)
+        end
         if first_approved_by_id == actor.id || !HrLite.can?(first_approved_by, "payroll.manage", scope: :all)
           raise ActiveRecord::RecordInvalid.new(self), "needs a second, different approver"
         end
@@ -118,7 +121,7 @@ module HrLite
     # approved by the system and says so; a run with blocking warnings waits.
     def auto_approve!
       raise_unless %w[review]
-      return false if blocking_warnings.any?
+      return false if blocking_warnings.any? || changed_after_compute?
 
       update!(auto_approved_at: Time.current)
       audit!("payroll.auto_approved", nil, "slips" => salary_slips.count)
@@ -250,11 +253,35 @@ module HrLite
       salary_slips.sum(BigDecimal(0)) { |slip| slip.public_send(attribute) || BigDecimal(0) }
     end
 
-    # The slips no longer match their inputs: publishing would mark a claim paid that no slip carries.
+    # The slips no longer match their inputs: publishing would pay last week's numbers.
     def raise_if_changed_after_compute
-      return if warnings.grep(/after compute/).none?
+      return unless changed_after_compute?
 
       raise ActiveRecord::RecordInvalid.new(self), "recompute first — something changed after compute"
+    end
+
+    # Leave, tickets, pay items and claims flag the run themselves. Every other
+    # input (an HR attendance fix, a salary revision, a holiday) is caught here:
+    # compute again in a savepoint, compare the payslips, roll back.
+    def changed_after_compute?
+      return true if warnings.grep(/after compute/).any?
+
+      computed = slip_figures
+      fresh = nil
+      transaction(requires_new: true) do
+        PayrollRunProcessor.call(self)
+        fresh = slip_figures
+        raise ActiveRecord::Rollback
+      end
+      reload
+      return false if computed == fresh
+
+      update!(warnings: warnings + [ "Pay inputs changed after compute — recompute" ])
+      true
+    end
+
+    def slip_figures
+      SalarySlip.where(payroll_run_id: id).order(:user_id).map { |slip| slip.attributes.except("id", "computed_at", "created_at", "updated_at") }
     end
 
     # Read again under the row lock: a request that loaded the run earlier
