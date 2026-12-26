@@ -17,6 +17,17 @@ The test harness is a minimal dummy app in `spec/dummy` — sqlite, a bare
 `User` model and a session-based auth stub — so the whole suite runs in a few
 seconds with zero external dependencies.
 
+sqlite has no row locks, so `spec/postgres` (two approvals at once, two punches
+at once) is skipped there. CI runs the whole suite, that folder included, on
+PostgreSQL. To do the same yourself, use an EMPTY database, because those specs
+truncate tables:
+
+```bash
+createdb hr_lite_test
+BUNDLE_WITH=postgres bundle install
+BUNDLE_WITH=postgres DATABASE_URL=postgres://localhost/hr_lite_test bundle exec rspec
+```
+
 ## Ground rules
 
 - **Tests required.** The project holds 100% line coverage; new code ships

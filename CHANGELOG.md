@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.77.5] - 2026-12-26
+
+### Fixed
+- Two computes of the same payroll run at the same moment could leave it stuck in Processing with its payslips already computed. The second compute now waits for the first.
+
+### Development
+- The suite also runs on PostgreSQL in CI. `spec/postgres` holds the specs that need real row locks (two approvals, computes, punches or leave approvals at once); sqlite skips it. `pg` is in an optional Bundler group (`BUNDLE_WITH=postgres`), so a plain `bundle install` is unchanged.
+
 ## [0.77.4] - 2026-12-26
 
 ### Fixed

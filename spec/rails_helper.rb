@@ -38,6 +38,8 @@ RSpec.configure do |config|
   config.filter_rails_from_backtrace!
   config.include FactoryBot::Syntax::Methods
   config.include ActiveSupport::Testing::TimeHelpers
+  # Lock and race specs (spec/postgres) need real row locks; sqlite drops FOR UPDATE.
+  config.filter_run_excluding :postgres unless ActiveRecord::Base.connection.adapter_name == "PostgreSQL"
 
   # Every example starts from the default engine configuration; examples
   # mutate HrLite.config freely and never leak into each other.
