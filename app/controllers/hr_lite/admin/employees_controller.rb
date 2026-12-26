@@ -121,13 +121,15 @@ module HrLite
       def others_profile = EmployeeProfile.find(params[:id]).tap { |p| raise ActiveRecord::RecordNotFound if p.user_id == hr_current_user.id && !hr_can?("role.manage", scope: :all) }
 
       def profile_params
-        params.require(:employee_profile).permit(
+        permitted = params.require(:employee_profile).permit(
           :user_id, :manager_id, :designation, :date_of_birth, :date_of_joining,
           :date_of_exit, :probation_until, :department, :work_location, :pan_number, :pf_uan, :esi_number,
           :bank_account_number, :bank_ifsc, :bank_name, :tax_regime, :declared_annual_deductions,
           :fy_opening_gross, :fy_opening_tds, :blood_group, :emergency_contact,
           :buffer_minutes, :buffer_reason, :buffer_note, :hours_allowance_minutes, :hours_allowance_reason, :permanent_wfh, :field_staff, :office_location_id
         )
+        # These four move somebody's TDS: they take tax.manage, which profile.manage does not carry.
+        hr_can?("tax.manage", scope: :all) ? permitted : permitted.except(:tax_regime, :declared_annual_deductions, :fy_opening_gross, :fy_opening_tds)
       end
 
       # user_id says WHOSE profile this is, and salary structures, appraisals

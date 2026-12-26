@@ -114,6 +114,43 @@ RSpec.describe "Security audit 2", type: :request do
     end
   end
 
+  describe "tax inputs on the profile form" do
+    let(:lead) { user_with_roles(HrLite::Role::LEADERSHIP, name: "Lata") }
+    let(:other) { create(:employee_profile, fy_opening_gross: 250_000) }
+    let(:tax_inputs) { { tax_regime: "old", declared_annual_deductions: "150000", fy_opening_gross: "1", fy_opening_tds: "500000" } }
+
+    it "are neither shown to nor taken from somebody without tax.manage" do
+      sign_in lead
+
+      get "/hr/admin/employees/#{other.id}/edit"
+      expect(response.body).to include("employee_profile[bank_account_number]")
+      expect(response.body).not_to include("tax_regime", "declared_annual_deductions", "fy_opening_gross", "fy_opening_tds", "250000")
+
+      patch "/hr/admin/employees/#{other.id}", params: { employee_profile: tax_inputs.merge(designation: "Lead") }
+      expect(other.reload).to have_attributes(designation: "Lead", tax_regime: "new", declared_annual_deductions: nil,
+                                              fy_opening_gross: 250_000, fy_opening_tds: nil)
+    end
+
+    it "are left at their defaults when Leadership onboards somebody" do
+      joiner = create(:user)
+      sign_in lead
+
+      post "/hr/admin/employees", params: { employee_profile: tax_inputs.merge(user_id: joiner.id, date_of_joining: "2027-01-04") }
+
+      expect(HrLite::EmployeeProfile.find_by!(user_id: joiner.id)).to have_attributes(tax_regime: "new", fy_opening_gross: nil, fy_opening_tds: nil)
+    end
+
+    it "stay with HR, who verifies tax" do
+      sign_in hr
+
+      get "/hr/admin/employees/#{other.id}/edit"
+      expect(response.body).to include("employee_profile[tax_regime]", "employee_profile[fy_opening_tds]", "250000")
+
+      patch "/hr/admin/employees/#{other.id}", params: { employee_profile: tax_inputs }
+      expect(other.reload).to have_attributes(tax_regime: "old", declared_annual_deductions: 150_000, fy_opening_gross: 1, fy_opening_tds: 500_000)
+    end
+  end
+
   describe "an admin's record, and your own" do
     let(:lead) { user_with_roles(HrLite::Role::LEADERSHIP, name: "Lata") }
     let(:finance) { user_with_roles(HrLite::Role::FINANCE, name: "Farah") }
