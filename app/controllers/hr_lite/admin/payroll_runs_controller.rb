@@ -91,7 +91,7 @@ module HrLite
         notice = yield(run)
         redirect_to admin_payroll_run_path(run), notice: notice
       rescue ActiveRecord::RecordInvalid => e
-        alert = e.message.match?(/approver/) ? e.message.sub(/\AValidation failed: /, "").capitalize + "." : "That step is not available from #{run.status}."
+        alert = e.message.match?(/approver|recompute/) ? e.message.sub(/\AValidation failed: /, "").capitalize + "." : "That step is not available from #{run.status}."
         redirect_to admin_payroll_run_path(run), alert: alert
       end
 

@@ -38,12 +38,13 @@ module HrLite
     # `processing` is allowed back in so a run stranded there by a killed
     # process (deploy roll, timeout) can be recomputed instead of blocking
     # that month forever.
-    def compute!(actor:, from: status)
-      raise_unless %w[draft review processing]
-      previous = from
+    def compute!(actor:, from: nil)
+      previous = transaction do
+        raise_unless %w[draft review processing]
+        (from || status).tap { update!(status: "processing") }
+      end
 
       begin
-        update!(status: "processing")
         PayrollRunProcessor.call(self)
         transaction do
           # New numbers: an approval of the old ones no longer counts.
@@ -64,17 +65,20 @@ module HrLite
 
     # ~1.2k queries at 54 people: the request only flips the run to processing.
     def compute_later!(actor:)
-      raise_unless %w[draft review processing]
-      from = status
-      update!(status: "processing")
+      from = transaction do
+        raise_unless %w[draft review processing]
+        status.tap { update!(status: "processing") }
+      end
       PayrollComputeJob.perform_later(self, from, actor)
     end
 
     def finalize!(actor:)
-      raise_unless %w[review]
-      raise ActiveRecord::RecordInvalid.new(self), "no slips" if salary_slips.none?
-
       transaction do
+        raise_unless %w[review]
+        raise ActiveRecord::RecordInvalid.new(self), "no slips" if salary_slips.none?
+        # The slips no longer match their inputs: publishing would mark a claim paid that no slip carries.
+        raise ActiveRecord::RecordInvalid.new(self), "recompute first — something changed after compute" if warnings.grep(/after compute/).any?
+
         update!(status: "finalized", finalized_at: Time.current, finalized_by_id: actor&.id)
         # Finalizing freezes every slip in the run. Who did it, to how many
         # people, is the row an investigation starts from.
@@ -121,8 +125,8 @@ module HrLite
     end
 
     def unlock!(actor:)
-      raise_unless %w[finalized]
       transaction do
+        raise_unless %w[finalized]
         update!(status: "review")
         # The slips are editable again, so the repayments booked at finalize
         # have to come back off the loans — otherwise unlocking and
@@ -136,8 +140,8 @@ module HrLite
     end
 
     def publish!(actor:)
-      raise_unless %w[finalized]
       transaction do
+        raise_unless %w[finalized]
         update!(status: "published", published_at: Time.current, published_by_id: actor&.id)
         audit!("payroll.published", actor, "slips" => salary_slips.count)
         # The claims these slips carry are paid now.
@@ -245,7 +249,10 @@ module HrLite
       salary_slips.sum(BigDecimal(0)) { |slip| slip.public_send(attribute) || BigDecimal(0) }
     end
 
+    # Read again under the row lock: a request that loaded the run earlier
+    # must not act on a status that has since moved.
     def raise_unless(allowed)
+      lock!
       raise ActiveRecord::RecordInvalid.new(self), "invalid transition" unless allowed.include?(status)
     end
 
