@@ -29,6 +29,11 @@ module HrLite
                "You worked #{(record.worked_duration / 3600.0).round(1)}h on #{day}, under #{line / 60}h#{format('%02d', line % 60)} — marked half day")
         end
         penalize_short_day(record) if record&.check_out_at
+      rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::Deadlocked
+        raise # the whole job is retried (ApplicationJob)
+      rescue => e
+        # One person's bad record must not leave everybody after them unclosed; HR sees it on the overview.
+        HrLite.record_failure("attendance.close", e, subject: user)
       end
       close_work_modes(date) if HrLite.config.office_geofence
     end
