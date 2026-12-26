@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.77.6] - 2026-12-26
+
+### Security
+- The four tax inputs on the employee form (tax regime, declared deductions, and the gross and TDS already paid elsewhere this year) are shown to and accepted from `tax.manage` holders only. Leadership holds `profile.manage` and no tax permission, yet could change another person's TDS inputs and saw their previous-employer gross. HR, Finance and Super Admin are unchanged. A profile created without these fields takes the defaults: new regime, nothing paid elsewhere.
+
 ## [0.77.5] - 2026-12-26
 
 ### Fixed
