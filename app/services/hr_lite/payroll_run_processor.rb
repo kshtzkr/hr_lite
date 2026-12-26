@@ -19,6 +19,7 @@ module HrLite
       warnings.concat(Array(StatutoryRateCard.unverified_for(@run.period_month)))
 
       ActiveRecord::Base.transaction do
+        @run.lock! # a second compute of the same run waits here, then finds this one's slips
         eligible = EmployeeProfile.active_for(@run.period_month).includes(:user).to_a
         keep_ids = []
         unconfigured_states = []
