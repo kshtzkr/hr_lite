@@ -278,6 +278,11 @@ module HrLite
 
       update!(warnings: warnings + [ "Pay inputs changed after compute — recompute" ])
       true
+    rescue => e
+      # Nothing was verified, so nothing is approved; the run says why, as a failed compute does.
+      Rails.error.report(e)
+      reload.update!(warnings: warnings | [ "The check after compute failed (#{e.message.truncate(150)}) — recompute" ])
+      true
     end
 
     def slip_figures

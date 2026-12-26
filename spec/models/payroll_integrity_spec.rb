@@ -88,6 +88,17 @@ RSpec.describe "Payroll integrity", no_legacy_bridge: true do
       expect(run.blocking_warnings).to include(/changed after compute/)
     end
 
+    it "approves nothing when the check itself fails, and says why on the run" do
+      run = computed_run
+      run.update!(warnings: [])
+      allow(HrLite::PayrollRunProcessor).to receive(:call).and_raise("boom")
+
+      expect(run.auto_approve!).to be(false)
+      expect(run.reload).to have_attributes(status: "review", auto_approved_at: nil)
+      expect(run.blocking_warnings).to contain_exactly(/after compute failed \(boom\)/)
+      expect { run.approve!(actor: owner) }.to raise_error(ActiveRecord::RecordInvalid, /recompute/)
+    end
+
     it "leaves an untouched run's payslips exactly as computed" do
       run = computed_run
       computed = run.salary_slips.pluck(:id, :computed_at, :updated_at)
