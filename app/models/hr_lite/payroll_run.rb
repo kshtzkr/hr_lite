@@ -21,7 +21,8 @@ module HrLite
     validate :period_is_first_of_month
     # Create-only: an existing run must stay transitionable forever.
     validate :period_is_a_closed_month, on: :create
-    before_destroy :draft_only_destroy
+    # prepend: `dependent: :destroy` above would otherwise delete the slips before this refuses.
+    before_destroy :draft_only_destroy, prepend: true
 
     scope :recent_first, -> { order(period_month: :desc) }
 

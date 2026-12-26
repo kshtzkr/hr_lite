@@ -81,6 +81,17 @@ RSpec.describe "Payroll integrity", no_legacy_bridge: true do
       expect(run.reload.first_approved_by_id).to be_nil
     end
 
+    it "keeps every payslip when deleting a published run is refused" do
+      run = computed_run
+      run.approve!(actor: owner)
+      sign_in owner
+
+      delete "/hr/admin/payroll_runs/#{run.id}"
+
+      expect([ run.reload.status, run.salary_slips.count ]).to eq([ "published", 1 ])
+      expect { run.salary_slips.first.destroy }.to raise_error(ActiveRecord::ReadOnlyRecord)
+    end
+
     it "says to recompute when the run changed after compute" do
       run = computed_run
       claim_on(june)
