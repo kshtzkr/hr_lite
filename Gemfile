@@ -19,6 +19,11 @@ group :development, :test do
   gem "simplecov", require: false
 end
 
+# Opt-in (BUNDLE_WITH=postgres): spec/postgres needs real row locks, which sqlite does not have.
+group :postgres, optional: true do
+  gem "pg"
+end
+
 # System specs: what only a real browser running Turbo can show.
 group :test do
   gem "capybara"
