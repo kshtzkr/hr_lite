@@ -77,8 +77,7 @@ module HrLite
       transaction do
         raise_unless %w[review]
         raise ActiveRecord::RecordInvalid.new(self), "no slips" if salary_slips.none?
-        # The slips no longer match their inputs: publishing would mark a claim paid that no slip carries.
-        raise ActiveRecord::RecordInvalid.new(self), "recompute first — something changed after compute" if warnings.grep(/after compute/).any?
+        raise_if_changed_after_compute
 
         update!(status: "finalized", finalized_at: Time.current, finalized_by_id: actor&.id)
         # Finalizing freezes every slip in the run. Who did it, to how many
@@ -101,6 +100,7 @@ module HrLite
       unless HrLite.can?(actor, "payroll.approve", scope: :all)
         raise ActiveRecord::RecordInvalid.new(self), "not an approver"
       end
+      raise_if_changed_after_compute # before the first approval too: it would be of numbers a recompute replaces
       # Whoever can run payroll publishes alone; an approver who cannot needs one who can.
       unless HrLite.can?(actor, "payroll.manage", scope: :all)
         return stamp_first_approval!(actor) if first_approved_by_id.nil?
@@ -248,6 +248,13 @@ module HrLite
 
     def sum_slips(attribute)
       salary_slips.sum(BigDecimal(0)) { |slip| slip.public_send(attribute) || BigDecimal(0) }
+    end
+
+    # The slips no longer match their inputs: publishing would mark a claim paid that no slip carries.
+    def raise_if_changed_after_compute
+      return if warnings.grep(/after compute/).none?
+
+      raise ActiveRecord::RecordInvalid.new(self), "recompute first — something changed after compute"
     end
 
     # Read again under the row lock: a request that loaded the run earlier

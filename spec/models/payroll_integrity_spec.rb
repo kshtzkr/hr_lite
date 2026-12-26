@@ -34,6 +34,14 @@ RSpec.describe "Payroll integrity", no_legacy_bridge: true do
       expect([ claims_paid(run), claim.reload.status ]).to eq([ 1, "reimbursed" ])
     end
 
+    it "is not given a first approval either" do
+      run = computed_run
+      claim_on(june)
+
+      expect { run.reload.approve!(actor: hr) }.to raise_error(ActiveRecord::RecordInvalid, /recompute/)
+      expect(run.reload.first_approved_by_id).to be_nil
+    end
+
     it "is not paid by two months when it is moved to the next one" do
       claim = claim_on(june)
       run = computed_run
