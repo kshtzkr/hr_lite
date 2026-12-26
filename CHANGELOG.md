@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.77.7] - 2026-12-26
+
+### Fixed
+- The day-close job no longer stops at the first person whose day cannot be closed. That failure is recorded and listed on the HR overview under "Failed in the background", and everybody after them is closed as usual. Before, one invalid record left every later open punch open, and an open punch reads as a full paid day. A dropped connection or a deadlock still retries the whole job.
+
 ## [0.77.6] - 2026-12-26
 
 ### Security
