@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.77.4] - 2026-12-26
+
+### Fixed
+- Approving a payroll run compares its payslips with a fresh compute and refuses when they differ. Leave, attendance tickets, one-off items and claims already flagged a run that changed after compute; an HR attendance fix, a salary revision or a holiday did not, so the run could be approved and paid on the old numbers. The run now gets the warning "Pay inputs changed after compute — recompute", and the 3rd-of-month auto-approve waits for it as well. The comparison runs in a savepoint that is rolled back, and adds one compute to each approval (about 0.4 s for 54 people on a local PostgreSQL).
+
 ## [0.77.3] - 2026-12-26
 
 ### Fixed

@@ -1,3 +1,3 @@
 module HrLite
-  VERSION = "0.77.3"
+  VERSION = "0.77.4"
 end
