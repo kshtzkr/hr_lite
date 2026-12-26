@@ -13,9 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A payroll run that changed after compute (leave, an attendance fix, a one-off item or a claim) cannot be approved until it is recomputed. Before, a person could approve it anyway: a claim booked after compute was marked reimbursed though no payslip carried it, and a claim moved to the next month was paid by both months.
 - Compute, approve, unlock and publish read the run again under its row lock. A second request that had loaded the run before it was published could recompute it back into review, or publish it twice.
 - Changing a slip in review (unpaid days, TDS, deductions) clears the run's first approval, as recomputing does.
+- Deleting a run that is not a draft was refused but still deleted every payslip in it, a published run's included. The refusal now runs first, and a payslip of a finalized or published run cannot be destroyed.
 
 ### Security
 - Nobody but an admin (`role.manage` at `all`) can record, close or cancel a loan on their own pay. Finance gets a 404.
+- Only an admin can offboard an admin. HR or Leadership offboarding the last `role.manage` holder left nobody able to manage roles.
+- Somebody holding both HR and Finance can no longer edit or offboard their own profile: the exemption is `role.manage`, not `payroll.manage`.
+- Nobody but an admin can accept their own resignation, resolve the accountant's flag on their own payslip or declaration, or record their own promotion, appraisal or improvement plan.
 
 ## [0.77.2] - 2026-12-23
 

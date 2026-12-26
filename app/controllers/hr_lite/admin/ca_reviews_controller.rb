@@ -49,7 +49,9 @@ module HrLite
       end
 
       def resolve
-        CaReview.find(params[:id]).resolve!(actor: hr_current_user, note: params[:note])
+        review = CaReview.find(params[:id])
+        raise ActiveRecord::RecordNotFound if review.subject.user_id == hr_current_user.id && !hr_can?("role.manage", scope: :all) # never a flag on your own pay
+        review.resolve!(actor: hr_current_user, note: params[:note])
         redirect_back_to_list notice: "Marked resolved."
       rescue ActiveRecord::RecordInvalid => e
         redirect_back_to_list alert: reason_for(e, "Only a flagged item can be resolved.")

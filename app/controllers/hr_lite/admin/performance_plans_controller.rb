@@ -14,6 +14,7 @@ module HrLite
 
       def create
         @plan = PerformancePlan.new(plan_params.merge(created_by_id: hr_current_user.id))
+        refuse_own_pay!(@plan.user_id)
         if @plan.save
           redirect_to admin_performance_plans_path, notice: "PIP started."
         else
@@ -35,6 +36,7 @@ module HrLite
 
       def set_plan
         @plan = PerformancePlan.find(params[:id])
+        refuse_own_pay!(@plan.user_id)
         redirect_to admin_performance_plans_path, alert: "A closed PIP cannot be changed." if @plan.closed?
       end
 

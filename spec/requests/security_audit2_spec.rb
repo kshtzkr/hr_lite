@@ -114,6 +114,78 @@ RSpec.describe "Security audit 2", type: :request do
     end
   end
 
+  describe "an admin's record, and your own" do
+    let(:lead) { user_with_roles(HrLite::Role::LEADERSHIP, name: "Lata") }
+    let(:finance) { user_with_roles(HrLite::Role::FINANCE, name: "Farah") }
+
+    before { HrLite.config.offboard_user = ->(_user) { } }
+
+    it "404s HR offboarding an admin, who keeps the role" do
+      owner_profile = create(:employee_profile, user: boss)
+      sign_in hr
+
+      post "/hr/admin/employees/#{owner_profile.id}/offboard"
+
+      expect(response).to have_http_status(:not_found)
+      expect(owner_profile.reload.date_of_exit).to be_nil
+      expect(HrLite.users_holding("role.manage", scope: :all)).to include(boss)
+
+      post "/hr/admin/employees/#{create(:employee_profile, user: employee).id}/offboard"
+      expect(response).to have_http_status(:found)
+    end
+
+    it "404s somebody holding HR and Finance editing their own profile" do
+      both = user_with_roles(HrLite::Role::HR, HrLite::Role::FINANCE, name: "Both")
+      own = create(:employee_profile, user: both, permanent_wfh: false)
+      sign_in both
+
+      patch "/hr/admin/employees/#{own.id}", params: { employee_profile: { permanent_wfh: "1" } }
+
+      expect(response).to have_http_status(:not_found)
+      expect(own.reload.permanent_wfh).to be(false)
+    end
+
+    it "404s Leadership accepting its own resignation" do
+      create(:employee_profile, user: lead)
+      resignation = HrLite::Resignation.create!(user_id: lead.id, reason: "moving", proposed_last_day: Date.current + 30)
+      sign_in lead
+
+      post "/hr/admin/resignations/#{resignation.id}/accept"
+
+      expect(response).to have_http_status(:not_found)
+      expect(resignation.reload.status).to eq("pending")
+    end
+
+    it "404s HR resolving the accountant's flag on its own payslip, not on somebody else's" do
+      run = create(:payroll_run)
+      own, other = [ hr, employee ].map { |user| HrLite::CaReview.flag!(create(:salary_slip, payroll_run: run, user: user), actor: boss, note: "TDS looks low") }
+      sign_in hr
+
+      post "/hr/admin/ca_reviews/#{own.id}/resolve", params: { note: "fine" }
+      expect(response).to have_http_status(:not_found)
+      post "/hr/admin/ca_reviews/#{other.id}/resolve", params: { note: "checked" }
+
+      expect([ own.reload.status, other.reload.status ]).to eq(%w[flagged resolved])
+    end
+
+    it "404s Finance promoting, appraising or putting itself on a PIP" do
+      own = create(:employee_profile, user: finance, designation: "Analyst")
+      plan = HrLite::PerformancePlan.create!(user_id: finance.id, created_by_id: boss.id, start_date: Date.current, end_date: Date.current + 30, goals: "x")
+      sign_in finance
+
+      post "/hr/admin/employees/#{own.id}/designation_changes", params: { designation_change: { to_designation: "Director", effective_date: Date.current.to_s } }
+      expect(response).to have_http_status(:not_found)
+      get "/hr/admin/employees/#{own.id}/appraisals/new"
+      expect(response).to have_http_status(:not_found)
+      post "/hr/admin/performance_plans", params: { performance_plan: { user_id: finance.id, start_date: Date.current.to_s, end_date: (Date.current + 30).to_s, goals: "x" } }
+      expect(response).to have_http_status(:not_found)
+      patch "/hr/admin/performance_plans/#{plan.id}", params: { performance_plan: { status: "passed" } }
+      expect(response).to have_http_status(:not_found)
+
+      expect([ own.reload.designation, plan.reload.status, HrLite::PerformancePlan.where(user_id: finance.id).count ]).to eq([ "Analyst", "active", 1 ])
+    end
+  end
+
   it "audits a change to a role's grants, and only a change (SE-4)" do
     role = HrLite::Role.create!(name: "Auditors")
     role.replace_grants!("audit.view" => "all")
