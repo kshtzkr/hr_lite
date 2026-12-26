@@ -115,6 +115,9 @@ module HrLite
       AttendanceRecord.find_or_create_by!(user_id: @user.id, date: Date.current)
     rescue ActiveRecord::RecordNotUnique
       retry
+    rescue ActiveRecord::RecordInvalid => e
+      # The same race lost at the uniqueness validation instead of the index: the day exists now.
+      AttendanceRecord.find_by(user_id: @user.id, date: Date.current) || raise(e)
     end
 
     # config.office_geofence decides where a check-in may come from, and so
