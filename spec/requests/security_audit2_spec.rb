@@ -88,6 +88,22 @@ RSpec.describe "Security audit 2", type: :request do
       expect(HrLite::PayrollLineItem.exists?(item.id)).to be(true)
     end
 
+    it "404s Finance recording, closing or cancelling a loan on its own pay" do
+      own = HrLite::Loan.create!(user_id: finance.id, principal: 60_000, monthly_instalment: 5_000, starts_on: Date.new(2027, 7, 1))
+      sign_in finance
+
+      post "/hr/admin/loans", params: { loan: { user_id: finance.id, principal: "9000", monthly_instalment: "3000", starts_on: "2027-08-01" } }
+      expect(response).to have_http_status(:not_found)
+      %w[close cancel].each do |step|
+        post "/hr/admin/loans/#{own.id}/#{step}"
+        expect(response).to have_http_status(:not_found)
+      end
+      expect([ HrLite::Loan.where(user_id: finance.id).count, own.reload.status ]).to eq([ 1, "active" ])
+
+      post "/hr/admin/loans/#{HrLite::Loan.create!(user_id: employee.id, principal: 9_000, monthly_instalment: 3_000, starts_on: Date.new(2027, 7, 1)).id}/close"
+      expect(response).to have_http_status(:found)
+    end
+
     it "still lets Super Admin change their own, and Finance someone else's" do
       expect(override_slip_of(boss, as: boss)).to eq(0)
       expect(override_slip_of(employee, as: finance)).to eq(0)
